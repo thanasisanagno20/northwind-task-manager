@@ -13,7 +13,7 @@ Version numbers are pinned in [research-notes.md](research-notes.md).
 
 ## ADR-002 Keycloak in dev mode with realm import at startup
 - **Context:** The brief requires automatic realm configuration and a one-command start with no manual steps.
-- **Decision:** `start-dev --import-realm` with `keycloak/realm-export.json` mounted at `/opt/keycloak/data/import`.
+- **Decision:** `start-dev --import-realm` with `keycloak/northwind-realm.json` mounted at `/opt/keycloak/data/import`.
   Users get fixed ids so demo data can reference them. Keycloak stores its data in its own Postgres database.
 - **Alternatives:** Production mode (`start`) — needs TLS and a real hostname; Terraform/kcadm scripts — extra moving parts.
 - **Consequences:** Plain HTTP and demo credentials; acceptable for a local demo and listed as future work.
@@ -54,7 +54,7 @@ Version numbers are pinned in [research-notes.md](research-notes.md).
 
 ## ADR-007 Users mirrored from tokens and Keycloak Admin API
 - **Context:** Tasks need assignee/creator names and the assigner needs a list of assignees.
-- **Decision:** Upsert caller from JWT claims on each request; read role `assignee` members from the Admin API with a
+- **Decision:** Upsert caller from JWT claims on each request; read users with role `assignee` from the Admin API (how: ADR-018) with a
   service account that has only `view-users`, cache briefly, upsert into `app_user`.
 - **Alternatives:** Hard-coded user list (breaks when users change); calling Keycloak for every list row (slow, coupled).
 - **Consequences:** Keycloak remains the source of truth; names may be up to one cache period stale.
@@ -113,6 +113,18 @@ Original analysis:
 - **Alternatives:** angular-oauth2-oidc (named in the brief; fine but slower release cadence); keycloak-angular
   (couples the SPA to Keycloak, supports only the latest Angular major).
 
+## ADR-016 Angular UI toolkit — *Proposed*
+- **Decision:** Angular Material (accessible dialogs, form fields, tables, keyboard support out of the box).
+- **Alternatives:** Plain SCSS (more custom accessibility work); Bootstrap (no Angular-native dialogs).
+
+## ADR-017 Smaller research-driven choices — *Accepted*
+- PostgreSQL stays on 17 (`postgres:17.12-alpine`) as the brief requires; 18 offers nothing this app needs.
+- Frontend runtime image `nginxinc/nginx-unprivileged:1.30.6-alpine`: non-root by design, as the brief requires.
+- Tokens in `sessionStorage` (library default; survives a page reload, cleared on tab close), not localStorage.
+- Public SPA client accepted as a trade-off versus a backend-for-frontend (OWASP ASVS 5.0 prefers BFF); mitigations in
+  ADR-004, BFF listed as future work.
+- TypeScript pinned to `~6.0.3` (Angular 22 rejects TypeScript 7).
+- Realm import file naming (`<realm>-realm.json`) and the service-account role JSON are verified at runtime in P2.3.
 ## ADR-018 Listing assignees with a least-privilege service account — *Proposed, awaiting product-owner decision*
 - **Context (verified at runtime, P2.3):** Keycloak 26.8 admin tokens need the `kc-admin-api` client scope (audience =
   admin API URL); added to `task-manager-backend`. With only `realm-management/view-users`, the service account can call
@@ -125,15 +137,3 @@ Original analysis:
 - **Option C:** model assignees as a Keycloak group whose members get the role; `GET /groups/{id}/members` works with
   `view-users`, but it adds a second concept users must maintain.
 - **Interim:** the realm grants only `view-users` (Option A) until decided.
-
-## ADR-017 Smaller research-driven choices — *Accepted*
-- PostgreSQL stays on 17 (`postgres:17.12-alpine`) as the brief requires; 18 offers nothing this app needs.
-- Frontend runtime image `nginxinc/nginx-unprivileged:1.30.6-alpine`: non-root by design, as the brief requires.
-- Tokens in `sessionStorage` (library default; survives a page reload, cleared on tab close), not localStorage.
-- Public SPA client accepted as a trade-off versus a backend-for-frontend (OWASP ASVS 5.0 prefers BFF); mitigations in
-  ADR-004, BFF listed as future work.
-- TypeScript pinned to `~6.0.3` (Angular 22 rejects TypeScript 7).
-- Realm import file naming (`<realm>-realm.json`) and the service-account role JSON are verified at runtime in P2.3.
-## ADR-016 Angular UI toolkit — *Proposed*
-- **Decision:** Angular Material (accessible dialogs, form fields, tables, keyboard support out of the box).
-- **Alternatives:** Plain SCSS (more custom accessibility work); Bootstrap (no Angular-native dialogs).
