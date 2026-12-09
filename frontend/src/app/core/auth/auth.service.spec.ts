@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { OAuthEvent, OAuthService } from 'angular-oauth2-oidc';
 import { Subject } from 'rxjs';
+import { CurrentUser } from '../api/models';
+import { UserApi } from '../api/user-api';
 import { AuthService, roleFromClaims } from './auth.service';
 
 /** Builds an unsigned JWT with the given payload (the client never verifies signatures). */
@@ -26,6 +28,7 @@ describe('AuthService', () => {
     logOut: ReturnType<typeof vi.fn>;
   };
   let service: AuthService;
+  let me: Subject<CurrentUser>;
 
   beforeEach(() => {
     oauth = {
@@ -42,8 +45,41 @@ describe('AuthService', () => {
       initCodeFlow: vi.fn(),
       logOut: vi.fn(),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: OAuthService, useValue: oauth }] });
+    me = new Subject<CurrentUser>();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: OAuthService, useValue: oauth },
+        { provide: UserApi, useValue: { me: () => me } },
+      ],
+    });
     service = TestBed.inject(AuthService);
+  });
+
+  function signInAs(roles: string[], claims: object): void {
+    oauth.hasValidAccessToken.mockReturnValue(true);
+    oauth.getAccessToken.mockReturnValue(fakeJwt({ realm_access: { roles } }));
+    oauth.getIdentityClaims.mockReturnValue(claims);
+    oauth.events.next({ type: 'token_received' } as OAuthEvent);
+  }
+
+  it('prefers the role from /api/me over the token claims once loaded', () => {
+    signInAs(['assignee'], { name: 'Alice Anderson', preferred_username: 'alice' });
+    expect(service.role()).toBe('ASSIGNEE');
+
+    service.loadCurrentUser();
+    me.next({ id: 'u1', username: 'alice', fullName: 'Alice A.', role: 'ASSIGNER' });
+
+    expect(service.user()).toEqual({ username: 'alice', fullName: 'Alice A.', role: 'ASSIGNER' });
+    expect(service.isAssigner()).toBe(true);
+  });
+
+  it('keeps the token claims when /api/me fails', () => {
+    signInAs(['assignee'], { name: 'Bob Brown', preferred_username: 'bob' });
+
+    service.loadCurrentUser();
+    me.error(new Error('500'));
+
+    expect(service.user()?.fullName).toBe('Bob Brown');
   });
 
   it('configures code flow with PKCE, exact redirect URIs and refresh-token renewal', async () => {

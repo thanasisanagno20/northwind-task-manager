@@ -2,6 +2,8 @@ import { DestroyRef, DOCUMENT, Injectable, computed, inject, signal } from '@ang
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OAuthService } from 'angular-oauth2-oidc';
 import { environment } from '../../../environments/environment';
+import { CurrentUser } from '../api/models';
+import { UserApi } from '../api/user-api';
 import { buildAuthConfig } from './auth.config';
 import { AuthStatus, Role, SessionUser } from './auth.models';
 import { decodeJwtPayload } from './jwt';
@@ -20,6 +22,7 @@ import { decodeJwtPayload } from './jwt';
 export class AuthService {
   private readonly oauth = inject(OAuthService);
   private readonly document = inject(DOCUMENT);
+  private readonly userApi = inject(UserApi);
 
   /** Bumped whenever the library stores, refreshes or removes tokens, so computeds re-read them. */
   private readonly tokenRevision = signal(0);
@@ -46,7 +49,18 @@ export class AuthService {
     };
   });
 
-  readonly user = computed<SessionUser | null>(() => this.tokenUser());
+  /** `GET /api/me` result once loaded; authoritative over the token claims. */
+  private readonly currentUser = signal<CurrentUser | null>(null);
+
+  /** Signed-in user: `/api/me` when loaded, token claims while it loads; `null` when signed out. */
+  readonly user = computed<SessionUser | null>(() => {
+    const fromToken = this.tokenUser();
+    if (!fromToken) {
+      return null;
+    }
+    const me = this.currentUser();
+    return me ? { username: me.username, fullName: me.fullName, role: me.role } : fromToken;
+  });
   readonly role = computed<Role | null>(() => this.user()?.role ?? null);
   readonly isAssigner = computed(() => this.role() === 'ASSIGNER');
 
@@ -54,6 +68,17 @@ export class AuthService {
     this.oauth.events
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => this.tokenRevision.update((n) => n + 1));
+  }
+
+  /**
+   * Loads the caller from `GET /api/me`. The backend's view of the role wins over the token hint;
+   * on failure the token claims stay in use (errors are reported by the global error handling).
+   */
+  loadCurrentUser(): void {
+    this.userApi.me().subscribe({
+      next: (me) => this.currentUser.set(me),
+      error: () => undefined,
+    });
   }
 
   /**
