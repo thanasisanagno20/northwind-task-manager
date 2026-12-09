@@ -36,7 +36,7 @@ class AssigneeDirectoryTest {
     @BeforeEach
     void setUp() {
         KeycloakAdminProperties properties = new KeycloakAdminProperties(
-                "http://keycloak.test", "northwind", "task-manager-backend", "secret", TTL);
+                "http://keycloak.test", "northwind", "task-manager-backend", "secret", TTL, 100, 1000);
         directory = new AssigneeDirectory(keycloak, userService, clock, properties);
     }
 
