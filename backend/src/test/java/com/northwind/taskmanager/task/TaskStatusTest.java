@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+// Imports: the role, JUnit parameterized tests, and static imports of the four statuses for short code.
 import com.northwind.taskmanager.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,11 +13,14 @@ import static com.northwind.taskmanager.task.TaskStatus.IN_PROGRESS;
 import static com.northwind.taskmanager.task.TaskStatus.TODO;
 import static org.assertj.core.api.Assertions.assertThat;
 
+// Unit tests of the status workflow rules, with no Spring and no database.
 class TaskStatusTest {
 
     /** Every (from, to, role) combination, written out so the table itself is the specification. */
+    // One test run per CSV line below; the name pattern prints role, from, to and the expectation.
     @ParameterizedTest(name = "{2}: {0} -> {1} allowed={3}")
     @DisplayName("FR-41/A-02/A-03: transition rules for every (from, to, role) combination")
+    // The full truth table: from, to, role, allowed? (4 statuses x 4 x 2 roles = 32 rows).
     @CsvSource(textBlock = """
             TODO,        TODO,        ASSIGNEE, false
             TODO,        IN_PROGRESS, ASSIGNEE, true
@@ -51,12 +55,14 @@ class TaskStatusTest {
             DONE,        BLOCKED,     ASSIGNER, true
             DONE,        DONE,        ASSIGNER, false
             """)
+    // Checks each table row against the real rule.
     void canTransition(TaskStatus from, TaskStatus to, Role role, boolean expected) {
         assertThat(TaskStatus.canTransition(from, to, role)).isEqualTo(expected);
     }
 
     @Test
     @DisplayName("FR-42: allowed transitions for an assignee follow the workflow arrows")
+    // For an assignee: TODO->IN_PROGRESS; IN_PROGRESS->BLOCKED/DONE; BLOCKED->IN_PROGRESS; nothing from DONE.
     void assigneeAllowedTransitions() {
         assertThat(TaskStatus.allowedTransitions(TODO, Role.ASSIGNEE)).containsExactly(IN_PROGRESS);
         assertThat(TaskStatus.allowedTransitions(IN_PROGRESS, Role.ASSIGNEE)).containsExactly(BLOCKED, DONE);
@@ -66,6 +72,7 @@ class TaskStatusTest {
 
     @Test
     @DisplayName("FR-42/A-02: an assigner may move to every other status, including reopening DONE")
+    // An assigner may move to any other status, including reopening a DONE task.
     void assignerAllowedTransitions() {
         assertThat(TaskStatus.allowedTransitions(DONE, Role.ASSIGNER)).containsExactly(TODO, IN_PROGRESS, BLOCKED);
         assertThat(TaskStatus.allowedTransitions(TODO, Role.ASSIGNER)).containsExactly(IN_PROGRESS, BLOCKED, DONE);

@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.security;
 
+// Imports: test base, demo users and MockMvc/Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
 import org.junit.jupiter.api.DisplayName;
@@ -14,10 +15,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// End-to-end checks of the security filter chain: who gets 401, who gets 403, what is public.
 class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("SEC-02: request without a token gets 401 problem+json and a Bearer challenge")
+    // No token: 401 with a Bearer challenge and a machine-readable problem body naming the path.
     void missingTokenIsUnauthenticated() throws Exception {
         mockMvc.perform(get("/api/tasks"))
                 .andExpect(status().isUnauthorized())
@@ -30,6 +33,7 @@ class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("SEC-02: malformed bearer token gets 401 with error=invalid_token")
+    // A token that is not a valid JWT: 401 with error=invalid_token.
     void malformedTokenIsUnauthenticated() throws Exception {
         mockMvc.perform(get("/api/tasks").header("Authorization", "Bearer not-a-jwt"))
                 .andExpect(status().isUnauthorized())
@@ -39,6 +43,7 @@ class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("A-07: authenticated user without an application role gets 403 problem+json")
+    // A valid user without an application role is authenticated but not allowed: 403.
     void userWithoutRoleIsForbidden() throws Exception {
         mockMvc.perform(get("/api/tasks").with(TestUser.NOROLE.token()))
                 .andExpect(status().isForbidden())
@@ -49,6 +54,7 @@ class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("SEC-04: assignee is rejected by the filter chain before the request body is read")
+    // An assignee posting broken JSON still gets 403, not 400: the role check happens before the body is read.
     void assigneeCannotReachAssignerEndpointEvenWithGarbageBody() throws Exception {
         mockMvc.perform(post("/api/tasks").with(TestUser.BOB.token())
                         .contentType(MediaType.APPLICATION_JSON).content("{not json"))
@@ -58,6 +64,7 @@ class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Paths outside /api and the health endpoint are denied even with a valid role")
+    // Anything outside /api (like /actuator/env) is denied by default.
     void unknownPathsAreDenied() throws Exception {
         mockMvc.perform(get("/actuator/env").with(TestUser.ALICE.token()))
                 .andExpect(status().isForbidden());
@@ -65,6 +72,7 @@ class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Health endpoint is public and reveals no details")
+    // The health endpoint answers without a token and only says UP (no internals leaked); docker uses it for health checks.
     void healthIsPublicWithoutDetails() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())

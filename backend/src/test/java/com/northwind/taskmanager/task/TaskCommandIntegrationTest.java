@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+// Imports: JsonPath, test base, demo users, the Keycloak outage exception, Mockito and MockMvc helpers.
 import com.jayway.jsonpath.JsonPath;
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
@@ -23,13 +24,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// End-to-end tests of writing tasks: create, update and delete.
 class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-20/FR-21/FR-44/SEC-06: a new task is TODO with server-set creator and time; client values ignored")
+    // The client tries to set status, creator, creation time and version; all of that is ignored: the server decides (TODO, Alice, now, version 0).
     void createSetsServerFields() throws Exception {
         Instant before = Instant.now().minusMillis(1);
 
+        // Create a task as Alice (the title has spaces around it to check trimming).
         String body = createTask("""
                 {"title":"  Prepare sprint review deck ","description":"Slides","priority":"HIGH",
                  "dueDate":"2026-12-20","assigneeId":"%s",
@@ -45,6 +49,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.createdBy.username").value("alice"))
                 .andReturn().getResponse().getContentAsString();
 
+        // The creation time is "now" (between the moment before the call and after), not the 2001 date the client sent.
         Instant createdAt = Instant.parse(JsonPath.read(body, "$.createdAt"));
         assertThat(createdAt).isBetween(before, Instant.now());
         mockMvc.perform(get("/api/tasks/1").with(TestUser.ALICE.token()))
@@ -53,6 +58,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-20: an assignee who never logged in can be assigned (mirrored from Keycloak)")
+    // Dave has never logged in, yet can be assigned: he is fetched from Keycloak and saved on demand.
     void createForAssigneeWhoNeverLoggedIn() throws Exception {
         createTask(validCreateBody(TestUser.DAVE.id()))
                 .andExpect(status().isCreated())
@@ -61,6 +67,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("A-05: assigning a task to yourself is rejected with a field error")
+    // Alice cannot assign a task to herself: 400 on assigneeId.
     void selfAssignmentIsRejected() throws Exception {
         createTask(validCreateBody(TestUser.ALICE.id()))
                 .andExpect(status().isBadRequest())
@@ -71,6 +78,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-27: a user without the assignee role cannot be assigned")
+    // A user without the assignee role is refused and no task is created.
     void nonAssigneeIsRejected() throws Exception {
         createTask(validCreateBody(TestUser.NOROLE.id()))
                 .andExpect(status().isBadRequest())
@@ -81,6 +89,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: a blank title is rejected")
+    // A blank title is a 400.
     void blankTitleIsRejected() throws Exception {
         createTask("""
                 {"title":"   ","priority":"HIGH","dueDate":"2026-12-20","assigneeId":"%s"}"""
@@ -90,6 +99,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("A-01: a due date in the past is allowed and shows as overdue")
+    // A past due date is allowed (data may be entered late) and the task is immediately overdue.
     void pastDueDateIsAllowed() throws Exception {
         createTask("""
                 {"title":"Late entry","priority":"LOW","dueDate":"2020-01-01","assigneeId":"%s"}"""
@@ -100,6 +110,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Creating a task while Keycloak is unreachable answers 503")
+    // If Keycloak cannot be reached to check the assignee, the answer is 503 (not a misleading 400 or 500).
     void createWithKeycloakDown() throws Exception {
         when(keycloakAdminClient.fetchAssignees())
                 .thenThrow(new KeycloakUnavailableException("down", new IllegalStateException("timeout")));
@@ -111,6 +122,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-22: an assigner edits all fields and reassigns; the previous assignee loses access")
+    // An assigner edits every field and reassigns to Carol; the status stays as it was (it is not editable here); the old assignee gets 404 afterwards.
     void updateReassigns() throws Exception {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.IN_PROGRESS);
 
@@ -132,6 +144,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-13/ADR-009: an update based on a stale version is rejected with 409 and changes nothing")
+    // Two edits from the same version: the first wins, the second gets 409 and the first edit stays.
     void staleVersionIsRejected() throws Exception {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
         updateTask(id, updateBody("First edit", TestUser.BOB.id(), 0)).andExpect(status().isOk());
@@ -147,6 +160,7 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("A-05: the assignee is only re-validated when it changes")
+    // Keeping the same assignee needs no Keycloak check (even though the directory now lists only Carol); changing to Dave is checked and refused.
     void unchangedAssigneeIsNotRevalidated() throws Exception {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
         when(keycloakAdminClient.fetchAssignees()).thenReturn(List.of(TestUser.CAROL.asKeycloakUser()));
@@ -159,12 +173,14 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Updating a task that does not exist answers 404")
+    // Updating a task that does not exist: 404.
     void updateMissingTask() throws Exception {
         updateTask(999_999, updateBody("Ghost", TestUser.BOB.id(), 0)).andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("FR-23: an assigner deletes a task; a repeated delete answers 404")
+    // Delete answers 204; afterwards the task is gone (404), and deleting again is 404 too.
     void deleteTask() throws Exception {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.DONE);
 
@@ -176,22 +192,26 @@ class TaskCommandIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // Helper: POST as Alice.
     private ResultActions createTask(String json) throws Exception {
         return mockMvc.perform(post("/api/tasks").with(TestUser.ALICE.token())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    // Helper: PUT as Alice.
     private ResultActions updateTask(long id, String json) throws Exception {
         return mockMvc.perform(put("/api/tasks/{id}", id).with(TestUser.ALICE.token())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    // Helper: a valid create body for the given assignee.
     private static String validCreateBody(UUID assigneeId) {
         return """
                 {"title":"Prepare deck","priority":"HIGH","dueDate":"2026-12-20","assigneeId":"%s"}"""
                 .formatted(assigneeId);
     }
 
+    // Helper: an update body with a title, an assignee and the version being edited.
     private static String updateBody(String title, UUID assigneeId, long version) {
         return """
                 {"title":"%s","priority":"MEDIUM","dueDate":"2026-12-20","assigneeId":"%s","version":%d}"""

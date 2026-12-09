@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.support;
 
+// Java time classes used by the fake clock.
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -7,29 +8,36 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 /** A clock that only moves when a test says so, for TTL and expiry tests. */
+// final: not meant to be extended. Extends Clock so it can be injected wherever the app expects a Clock.
 public final class MutableClock extends Clock {
 
+    // The current "now" of this clock; it changes only through advance().
     private Instant instant;
 
+    // Starts the clock at the given moment.
     public MutableClock(Instant start) {
         this.instant = start;
     }
 
+    // Moves time forward (tests use this to expire caches and make tasks overdue).
     public void advance(Duration duration) {
         instant = instant.plus(duration);
     }
 
     @Override
+    // What the application reads as "now".
     public Instant instant() {
         return instant;
     }
 
     @Override
+    // Always UTC, matching the application's clock.
     public ZoneId getZone() {
         return ZoneOffset.UTC;
     }
 
     @Override
+    // Not supported on purpose: a fixed zone keeps the tests predictable.
     public Clock withZone(ZoneId zone) {
         throw new UnsupportedOperationException("MutableClock is always UTC");
     }

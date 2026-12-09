@@ -1,5 +1,6 @@
 package com.northwind.taskmanager;
 
+// Imports: test base and Spring's database exception type.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,10 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Verifies the constraints of V1 that the application relies on but never exercises on its happy paths. */
+// Tests the database schema itself (foreign keys, defaults, CHECK constraints), using raw SQL.
 class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
 
+    // One user referenced by every row the tests insert.
     private static final UUID USER_ID = UUID.fromString("5c4e0000-0000-4000-8000-000000000001");
 
+    // Before each test: insert that user (the tables are emptied by the base class first).
     @BeforeEach
     void insertUser() {
         jdbc.update("insert into app_user (id, username, full_name) values (?, 'schema-user', 'Schema User')", USER_ID);
@@ -23,6 +27,7 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("A-09: deleting a task cascades to its status history and comments")
+    // Deleting a task must also delete its history and comments (ON DELETE CASCADE).
     void deletingTaskCascadesToHistoryAndComments() {
         long taskId = insertTask("Write report", "TODO");
         jdbc.update("""
@@ -31,6 +36,7 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("insert into task_comment (task_id, author_id, body, created_at) values (?, ?, 'Hi', now())",
                 taskId, USER_ID);
 
+        // Delete the task; the child rows must disappear with it.
         jdbc.update("delete from task where id = ?", taskId);
 
         assertThat(count("task_status_history")).isZero();
@@ -39,6 +45,7 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("ADR-009: a new task row starts at version 0")
+    // The optimistic-locking version column starts at 0.
     void versionDefaultsToZero() {
         long taskId = insertTask("Write report", "TODO");
 
@@ -47,6 +54,7 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-40: the database rejects a status outside the four known values")
+    // The database itself refuses an invalid status (a CHECK constraint), even if application code were wrong.
     void unknownStatusIsRejected() {
         assertThatThrownBy(() -> insertTask("Write report", "CANCELLED"))
                 .isInstanceOf(DataIntegrityViolationException.class)
@@ -55,12 +63,14 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: the database rejects a blank title")
+    // And refuses a blank title.
     void blankTitleIsRejected() {
         assertThatThrownBy(() -> insertTask("   ", "TODO"))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_task_title_not_blank");
     }
 
+    // Helper: raw insert of a task owned by the test user; returns its id.
     private long insertTask(String title, String status) {
         return jdbc.queryForObject("""
                 insert into task (title, priority, status, due_date, assignee_id, created_by_id, created_at, updated_at)
@@ -68,6 +78,7 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
                 returning id""", Long.class, title, status, USER_ID, USER_ID);
     }
 
+    // Helper: row count of a table.
     private int count(String table) {
         return jdbc.queryForObject("select count(*) from " + table, Integer.class);
     }

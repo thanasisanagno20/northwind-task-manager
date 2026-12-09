@@ -1,5 +1,6 @@
 package com.northwind.taskmanager;
 
+// Imports: test base, demo users, JUnit parameterized tests and MockMvc helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
 import com.northwind.taskmanager.task.TaskStatus;
@@ -32,33 +33,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * SEC-05, EV-04). Each case starts from the same two tasks: one assigned to Bob (the assignee acting here, "own")
  * and one assigned to Carol ("foreign"); "missing" is an id that does not exist.
  */
+// One big table test: every actor x endpoint x ownership combination with the expected HTTP status.
 class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
 
+    // An id that surely does not exist.
     private static final long MISSING_ID = 999_999;
 
+    // The two fixture tasks: Bob's and Carol's.
     private long bobsTask;
     private long carolsTask;
 
+    // Before each case: insert the two tasks.
     @BeforeEach
     void createTasks() {
         bobsTask = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
         carolsTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.TODO);
     }
 
+    // Runs once for each row produced by matrix() below; the name shows actor, endpoint, ownership and status.
     @ParameterizedTest(name = "{0} {1} {2} -> {3}")
     @MethodSource("matrix")
     @DisplayName("SEC-01/SEC-04/SEC-05: authorization matrix")
+    // Build the request for the endpoint, add the actor's token (or none), send it and check the status code.
     void authorizationMatrix(Actor actor, Endpoint endpoint, Ownership ownership, int expectedStatus)
             throws Exception {
         TargetTask target = target(ownership);
+        // Builds a VALID request for the endpoint (so only authorization can change the status code).
         MockHttpServletRequestBuilder request = endpoint.request(target.id(), target.assignee());
 
         mockMvc.perform(actor.authenticate(request)).andExpect(status().is(expectedStatus));
     }
 
+    // The table itself. Each row: who, which endpoint, whose task, expected status.
     static Stream<Arguments> matrix() {
         List<Arguments> rows = new ArrayList<>();
         // Collection endpoints: ownership does not apply.
+        // Endpoints that are not about one task: everybody may call /api/me and list tasks; only assigners may list assignees or create.
         rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.ME, Ownership.NONE, 200));
         rows.add(Arguments.of(Actor.ASSIGNEE, Endpoint.ME, Ownership.NONE, 200));
         rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.LIST_ASSIGNEES, Ownership.NONE, 200));
@@ -68,6 +78,8 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.CREATE_TASK, Ownership.NONE, 201));
         rows.add(Arguments.of(Actor.ASSIGNEE, Endpoint.CREATE_TASK, Ownership.NONE, 403));
         // Single-task endpoints.
+        // Single-task endpoints. Numbers: assigner own/foreign/missing, then assignee own/foreign/missing.
+        // Assigners may do everything; assignees only touch their own tasks (foreign and missing both look like 404, but write-only actions give 403).
         addRows(rows, Endpoint.GET_TASK, 200, 200, 404, 200, 404, 404);
         addRows(rows, Endpoint.UPDATE_TASK, 200, 200, 404, 403, 403, 403);
         addRows(rows, Endpoint.DELETE_TASK, 204, 204, 404, 403, 403, 403);
@@ -76,6 +88,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         addRows(rows, Endpoint.LIST_COMMENTS, 200, 200, 404, 200, 404, 404);
         addRows(rows, Endpoint.ADD_COMMENT, 201, 201, 404, 201, 404, 404);
         // Without a token every endpoint is 401; with a token but no application role it is 403 (A-07).
+        // Every endpoint: no token = 401, a valid token without an application role = 403.
         for (Endpoint endpoint : Endpoint.values()) {
             Ownership ownership = endpoint.targetsTask() ? Ownership.OWN : Ownership.NONE;
             rows.add(Arguments.of(Actor.ANONYMOUS, endpoint, ownership, 401));
@@ -84,6 +97,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         return rows.stream();
     }
 
+    // Helper: add the six rows (2 roles x 3 ownerships) for one endpoint.
     private static void addRows(List<Arguments> rows, Endpoint endpoint,
                                 int assignerOwn, int assignerForeign, int assignerMissing,
                                 int assigneeOwn, int assigneeForeign, int assigneeMissing) {
@@ -95,6 +109,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         rows.add(Arguments.of(Actor.ASSIGNEE, endpoint, Ownership.MISSING, assigneeMissing));
     }
 
+    // Helper: which task id (and its current assignee) a given ownership case should use.
     private TargetTask target(Ownership ownership) {
         return switch (ownership) {
             case NONE, OWN -> new TargetTask(bobsTask, TestUser.BOB.id());
@@ -106,12 +121,14 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
     /**
      * Fixed check order (architecture.md §6): 401 token, 403 role, 400 body/params, 404 object, 409 state/version.
      */
+    // A group of related tests inside this class.
     @Nested
     @DisplayName("Check order")
     class CheckOrder {
 
         @Test
         @DisplayName("A-08: an assignee sending an invalid body to PUT on a foreign id gets 403, not 400 or 404")
+        // An assignee sending an invalid body to an assigner-only endpoint gets 403: the role is checked before the body and before the lookup.
         void roleCheckPrecedesBodyAndObject() throws Exception {
             mockMvc.perform(put("/api/tasks/{id}", carolsTask).with(TestUser.BOB.token())
                             .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"\"}"))
@@ -121,6 +138,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
 
         @Test
         @DisplayName("A-08: an assignee deleting a non-numeric id gets 403, not 400")
+        // Even a non-numeric id gives 403 first for an assignee.
         void roleCheckPrecedesPathConversion() throws Exception {
             mockMvc.perform(delete("/api/tasks/not-a-number").with(TestUser.BOB.token()))
                     .andExpect(status().isForbidden());
@@ -128,6 +146,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
 
         @Test
         @DisplayName("SEC-05: an assignee changing a foreign task to a forbidden status gets 404 and learns nothing")
+        // Bob changing the status of Carol's DONE task gets a plain 404: no "currentStatus" or allowed moves are leaked.
         void ownershipPrecedesTransitionCheck() throws Exception {
             long carolsDoneTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.DONE);
 
@@ -141,6 +160,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
 
         @Test
         @DisplayName("An invalid body is reported before the object lookup (400 before 404)")
+        // For an assigner an invalid body is 400 even if the task does not exist.
         void bodyValidationPrecedesObjectLookup() throws Exception {
             mockMvc.perform(put("/api/tasks/{id}", MISSING_ID).with(TestUser.ALICE.token())
                             .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"\"}"))
@@ -149,6 +169,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
 
         @Test
         @DisplayName("The object lookup precedes the version check (404 before 409)")
+        // A missing task is 404, even though the version sent (42) would be wrong.
         void objectLookupPrecedesVersionCheck() throws Exception {
             mockMvc.perform(put("/api/tasks/{id}", MISSING_ID).with(TestUser.ALICE.token())
                             .contentType(MediaType.APPLICATION_JSON).content(updateBody(TestUser.BOB.id(), 42)))
@@ -156,12 +177,14 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    // Helper: a valid update body for the given assignee and version.
     private static String updateBody(UUID assigneeId, long version) {
         return """
                 {"title":"Edited","priority":"LOW","dueDate":"2026-12-20","assigneeId":"%s","version":%d}"""
                 .formatted(assigneeId, version);
     }
 
+    // The callers that are tried: assigner, assignee, user without a role, and no token at all.
     enum Actor {
         ASSIGNER(TestUser.ALICE),
         ASSIGNEE(TestUser.BOB),
@@ -174,13 +197,16 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
             this.user = user;
         }
 
+        // Attach this actor's token (anonymous gets none).
         MockHttpServletRequestBuilder authenticate(MockHttpServletRequestBuilder request) {
             return user == null ? request : request.with(user.token());
         }
     }
 
+    // Whose task is targeted: not applicable, the caller's own, someone else's, or nonexistent.
     enum Ownership { NONE, OWN, FOREIGN, MISSING }
 
+    // Every API endpoint as a constant.
     enum Endpoint {
         ME,
         LIST_ASSIGNEES,
@@ -194,6 +220,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         LIST_COMMENTS,
         ADD_COMMENT;
 
+        // True for the endpoints that act on one existing task.
         boolean targetsTask() {
             return ordinal() >= GET_TASK.ordinal();
         }
@@ -221,6 +248,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    // A task id plus its current assignee, bundled together.
     private record TargetTask(long id, UUID assignee) {
     }
 }

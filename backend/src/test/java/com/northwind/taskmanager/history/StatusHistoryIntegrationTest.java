@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.history;
 
+// Imports: JsonPath (reads values out of a JSON text), test base, demo users, MockMvc and Hamcrest matchers.
 import com.jayway.jsonpath.JsonPath;
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
@@ -20,11 +21,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// End-to-end tests of the status history endpoint: real HTTP-shaped calls through the whole application and a real database.
 class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-03: creating a task records null -> TODO by the creator")
+    // Creating a task writes the first history line: from nothing (null) to TODO, by the creator.
     void creationIsRecorded() throws Exception {
+        // Arrange: Alice creates a task for Bob.
         long id = createTaskFor(TestUser.BOB);
 
         history(TestUser.ALICE, id)
@@ -40,8 +44,10 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-03: every status change is recorded with its actor, oldest first")
+    // Several changes by different people: the history lists them oldest first, each with its actor.
     void statusChangesAreRecordedOldestFirst() throws Exception {
         long id = createTaskFor(TestUser.BOB);
+        // Bob moves it forward twice; Alice (assigner) then reopens it to TODO.
         changeStatus(TestUser.BOB, id, "IN_PROGRESS").andExpect(status().isOk());
         changeStatus(TestUser.BOB, id, "DONE").andExpect(status().isOk());
         changeStatus(TestUser.ALICE, id, "TODO").andExpect(status().isOk());
@@ -55,6 +61,7 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-03: a rejected transition leaves no history entry")
+    // TODO -> DONE is illegal for an assignee: the API answers 409 and writes no history.
     void rejectedTransitionIsNotRecorded() throws Exception {
         long id = createTaskFor(TestUser.BOB);
 
@@ -65,6 +72,7 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("SEC-05: an assignee gets 404 for a foreign task's history; missing tasks are 404 for everyone")
+    // History uses the same visibility as the task: Bob cannot see Carol's task (404, not 403, so its existence is not revealed).
     void historyFollowsTaskVisibility() throws Exception {
         long carolsTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.TODO);
 
@@ -72,11 +80,13 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("https://northwind.example/problems/not-found"));
         history(TestUser.CAROL, carolsTask).andExpect(status().isOk());
+        // A task that does not exist is 404 for everyone.
         history(TestUser.ALICE, 999_999).andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("A-09: deleting a task deletes its history")
+    // Deleting the task deletes its history rows too.
     void historyIsDeletedWithTask() throws Exception {
         long id = createTaskFor(TestUser.BOB);
 
@@ -86,6 +96,7 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from task_status_history", Integer.class)).isZero();
     }
 
+    // Helper: Alice creates a task through the API for the given assignee and returns its id.
     private long createTaskFor(TestUser assignee) throws Exception {
         String body = mockMvc.perform(post("/api/tasks").with(TestUser.ALICE.token())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -94,15 +105,18 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
                                 .formatted(assignee.id())))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
+        // Read the "id" field from the JSON response.
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 
+    // Helper: PATCH the status. It sends the task's current version (read from the database) so the call is never stale.
     private ResultActions changeStatus(TestUser user, long id, String target) throws Exception {
         return mockMvc.perform(patch("/api/tasks/{id}/status", id).with(user.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"%s\",\"version\":%d}".formatted(target, fixtures.versionOf(id))));
     }
 
+    // Helper: GET a task's history as the given user.
     private ResultActions history(TestUser user, long id) throws Exception {
         return mockMvc.perform(get("/api/tasks/{id}/history", id).with(user.token()));
     }

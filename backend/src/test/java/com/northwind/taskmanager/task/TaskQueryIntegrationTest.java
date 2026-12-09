@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+// Imports: test base, demo users, JSON matchers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
 import org.junit.jupiter.api.DisplayName;
@@ -17,12 +18,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// End-to-end tests of reading tasks (list with filters, and single task).
 class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
+    // A fixed creation time as the base for ordering tests.
     private static final Instant T0 = Instant.parse("2026-12-01T09:00:00Z");
 
     @Test
     @DisplayName("FR-10: an assigner sees every task")
+    // Alice (assigner) gets every task; the version field is present (0).
     void assignerSeesAllTasks() throws Exception {
         fixtures.insertTask("Bob's task", TestUser.BOB, TaskStatus.TODO, T0);
         fixtures.insertTask("Carol's task", TestUser.CAROL, TaskStatus.DONE, T0.plusSeconds(1));
@@ -35,6 +39,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-11/FR-30: an assignee sees only tasks assigned to them")
+    // Bob gets only the tasks assigned to him.
     void assigneeSeesOnlyOwnTasks() throws Exception {
         fixtures.insertTask("Bob's task", TestUser.BOB, TaskStatus.TODO, T0);
         fixtures.insertTask("Carol's task", TestUser.CAROL, TaskStatus.TODO, T0);
@@ -46,6 +51,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("SEC-06: an assignee asking for another assignee's tasks still gets only their own")
+    // Bob asks for Carol's tasks through the assigneeId filter: the server ignores it and still returns only Bob's.
     void assigneeCannotWidenListWithAssigneeFilter() throws Exception {
         fixtures.insertTask("Bob's task", TestUser.BOB, TaskStatus.TODO, T0);
         fixtures.insertTask("Carol's task", TestUser.CAROL, TaskStatus.TODO, T0);
@@ -58,6 +64,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-12: tasks are sorted by creation time descending, id descending on ties")
+    // Newest creation time first; for equal times the higher id first. Both roles get the same order.
     void sortedNewestFirst() throws Exception {
         fixtures.insertTask("oldest", TestUser.BOB, TaskStatus.TODO, T0);
         fixtures.insertTask("newest", TestUser.BOB, TaskStatus.TODO, T0.plusSeconds(60));
@@ -74,6 +81,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-24/FR-25: an assigner can filter by status and assignee, combined with AND")
+    // Status and assignee filters work alone and combined with AND.
     void assignerFilters() throws Exception {
         fixtures.insertTask("Bob todo", TestUser.BOB, TaskStatus.TODO, T0);
         fixtures.insertTask("Bob done", TestUser.BOB, TaskStatus.DONE, T0);
@@ -91,6 +99,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-24: an assignee may filter their own tasks by status")
+    // An assignee can filter their own tasks by status.
     void assigneeFiltersByStatus() throws Exception {
         fixtures.insertTask("Bob todo", TestUser.BOB, TaskStatus.TODO, T0);
         fixtures.insertTask("Bob blocked", TestUser.BOB, TaskStatus.BLOCKED, T0);
@@ -101,6 +110,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-13/FR-42/FR-45: a list row has all columns, overdue flag and role-specific transitions")
+    // The exact JSON of a list row: all columns, overdue=true for a past due date on an open task, and the moves allowed for an assignee.
     void summaryShape() throws Exception {
         fixtures.insertTask("Late report", TestUser.BOB, TaskStatus.IN_PROGRESS, T0, LocalDate.of(2020, 1, 1));
 
@@ -119,6 +129,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-31: an assignee opens their own task with all details")
+    // The detail view of one's own task includes description, creator, update time, version and allowed moves.
     void assigneeGetsOwnTaskDetails() throws Exception {
         long id = fixtures.insertTask("Bob's task", TestUser.BOB, TaskStatus.TODO, T0);
 
@@ -134,6 +145,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("SEC-05/FR-34: an assignee gets 404 for another assignee's task, same as for a missing one")
+    // Someone else's task and a non-existent task look identical (404 not-found), so ids cannot be probed.
     void foreignTaskLooksMissing() throws Exception {
         long carolsTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.TODO);
 
@@ -148,6 +160,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("FR-10: an assigner opens any task")
+    // An assigner can open any task.
     void assignerGetsAnyTask() throws Exception {
         long carolsTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.TODO);
 
@@ -158,6 +171,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("An empty database yields an empty list, not an error")
+    // No tasks is a normal answer (an empty list), not an error.
     void emptyList() throws Exception {
         mockMvc.perform(get("/api/tasks").with(TestUser.ALICE.token()))
                 .andExpect(status().isOk())

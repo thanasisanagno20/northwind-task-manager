@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.history;
 
+// Imports: test base, demo users, JUnit, the exception we simulate, MockMvc helpers, Mockito.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
 import com.northwind.taskmanager.task.TaskStatus;
@@ -21,11 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The history insert and the task change share one transaction (BON-03, architecture.md §8): when writing the history
  * row fails, the task change must be rolled back too. Uses its own application context with a failing repository.
  */
+// Proves atomicity: either the task change AND its history line are saved, or neither is.
 class StatusHistoryAtomicityIntegrationTest extends AbstractIntegrationTest {
 
+    // Replace the history repository with a mock that we make fail.
     @MockitoBean
     private StatusChangeRepository statusChangeRepository;
 
+    // Before each test: any attempt to save a history row throws a database error.
     @BeforeEach
     void failHistoryWrites() {
         when(statusChangeRepository.save(any())).thenThrow(new DataIntegrityViolationException("history write failed"));
@@ -33,26 +37,33 @@ class StatusHistoryAtomicityIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-03: a failed history insert on create leaves no task behind")
+    // Create path: the task insert succeeds but the history insert fails.
     void createIsRolledBack() throws Exception {
+        // Alice creates a task as normal.
         mockMvc.perform(post("/api/tasks").with(TestUser.ALICE.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title":"Atomic","priority":"LOW","dueDate":"2026-12-20","assigneeId":"%s"}"""
                                 .formatted(TestUser.BOB.id())))
+                // The client sees a 500...
                 .andExpect(status().isInternalServerError());
 
+        // ...and the task row was rolled back: the table is empty.
         assertThat(jdbc.queryForObject("select count(*) from task", Integer.class)).isZero();
     }
 
     @Test
     @DisplayName("BON-03: a failed history insert on a status change keeps the old status and version")
     void statusChangeIsRolledBack() throws Exception {
+        // Status-change path: a TODO task exists (version 0).
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
 
+        // Bob moves it to IN_PROGRESS; the history write fails.
         mockMvc.perform(patch("/api/tasks/{id}/status", id).with(TestUser.BOB.token())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\",\"version\":0}"))
                 .andExpect(status().isInternalServerError());
 
+        // The status is still TODO and the version unchanged (0): the whole change was rolled back.
         assertThat(fixtures.statusOf(id)).isEqualTo(TaskStatus.TODO);
         assertThat(jdbc.queryForObject("select version from task where id = ?", Long.class, id)).isZero();
     }

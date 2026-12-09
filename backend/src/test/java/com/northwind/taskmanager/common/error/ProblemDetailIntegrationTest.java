@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.common.error;
 
+// Imports: test base, demo users, MockMvc and Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import com.northwind.taskmanager.support.TestUser;
 import com.northwind.taskmanager.task.TaskStatus;
@@ -19,12 +20,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The RFC 9457 body shape for every error status the API produces (NFR-11, ADR-008). */
+// Checks that every kind of error answers with the same documented shape (RFC 9457 "problem details").
 class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
+    // Prefix of our problem type URIs.
     private static final String PROBLEMS = "https://northwind.example/problems/";
 
     @Test
     @DisplayName("NFR-11/NFR-12: bean validation errors list every invalid field")
+    // A bad create request: 400 with a list of every invalid field (title blank, priority missing) and no stack trace.
     void beanValidationListsFields() throws Exception {
         postTask("{\"title\":\"  \",\"dueDate\":\"2026-12-20\",\"assigneeId\":\"%s\"}"
                 .formatted(TestUser.BOB.id()))
@@ -41,6 +45,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-11: malformed JSON is a validation error without field entries")
+    // Broken JSON: 400 with a plain message and no field list.
     void malformedJson() throws Exception {
         postTask("{\"title\": ")
                 .andExpect(status().isBadRequest())
@@ -51,6 +56,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: an unknown enum value in the body names the field and the allowed values")
+    // An unknown priority value names the field and lists the allowed values.
     void badEnumInBody() throws Exception {
         postTask(body("\"URGENT\"", "\"2026-12-20\"", "\"" + TestUser.BOB.id() + "\""))
                 .andExpect(status().isBadRequest())
@@ -60,6 +66,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: an invalid UUID in the body names the field")
+    // A bad UUID in the body names the field.
     void badUuidInBody() throws Exception {
         postTask(body("\"HIGH\"", "\"2026-12-20\"", "\"not-a-uuid\""))
                 .andExpect(status().isBadRequest())
@@ -69,6 +76,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: an invalid date in the body names the field")
+    // A bad date names the field and the expected format.
     void badDateInBody() throws Exception {
         postTask(body("\"HIGH\"", "\"2026-13-45\"", "\"" + TestUser.BOB.id() + "\""))
                 .andExpect(status().isBadRequest())
@@ -78,6 +86,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: invalid enum and UUID query parameters name the parameter")
+    // Bad query parameters (status=SOON, assigneeId=bob) are reported by parameter name.
     void badQueryParameters() throws Exception {
         mockMvc.perform(get("/api/tasks").param("status", "SOON").with(TestUser.ALICE.token()))
                 .andExpect(status().isBadRequest())
@@ -91,6 +100,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-12: a non-numeric task id names the path variable")
+    // /api/tasks/abc: the path variable "id" must be a number.
     void badPathVariable() throws Exception {
         mockMvc.perform(get("/api/tasks/abc").with(TestUser.ALICE.token()))
                 .andExpect(status().isBadRequest())
@@ -100,6 +110,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-11: 401 problem shape")
+    // 401 body: type, title, status, detail, and the request path as instance.
     void unauthenticatedShape() throws Exception {
         mockMvc.perform(get("/api/me"))
                 .andExpect(status().isUnauthorized())
@@ -112,6 +123,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-11: 403 problem shape")
+    // 403 body: Bob (assignee) trying to delete a task.
     void forbiddenShape() throws Exception {
         mockMvc.perform(delete("/api/tasks/1").with(TestUser.BOB.token()))
                 .andExpect(status().isForbidden())
@@ -124,6 +136,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-11: 404 problem shape, also for an unknown API path")
+    // 404 body for a missing task, and also for a path that does not exist at all.
     void notFoundShape() throws Exception {
         mockMvc.perform(get("/api/tasks/42").with(TestUser.ALICE.token()))
                 .andExpect(status().isNotFound())
@@ -140,6 +153,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-11: 409 problem shape")
+    // 409 body: moving a DONE task back to TODO as an assignee is an invalid status transition.
     void conflictShape() throws Exception {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.DONE);
 
@@ -155,6 +169,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("NFR-11: framework errors 405 and 415 carry our problem types")
+    // Errors raised by Spring itself (405 wrong method, 415 wrong content type) also use our problem types.
     void frameworkErrorsAreTyped() throws Exception {
         mockMvc.perform(delete("/api/tasks").with(TestUser.ALICE.token()))
                 .andExpect(status().isMethodNotAllowed())
@@ -165,11 +180,13 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.type").value(PROBLEMS + "unsupported-media-type"));
     }
 
+    // Helper: POST a task as Alice with the given raw JSON.
     private ResultActions postTask(String json) throws Exception {
         return mockMvc.perform(post("/api/tasks").with(TestUser.ALICE.token())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    // Helper: build a JSON task body from raw JSON values (so tests can pass invalid ones).
     private static String body(String priority, String dueDate, String assigneeId) {
         return "{\"title\":\"Task\",\"priority\":%s,\"dueDate\":%s,\"assigneeId\":%s}"
                 .formatted(priority, dueDate, assigneeId);

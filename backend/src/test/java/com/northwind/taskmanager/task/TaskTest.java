@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+// Imports: the role enum and test tools.
 import com.northwind.taskmanager.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,13 +11,16 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+// Unit tests of the Task entity's own rules (no database): creation defaults and status transitions.
 class TaskTest {
 
+    // Two fixed points in time, so results are predictable.
     private static final Instant CREATED = Instant.parse("2026-12-09T10:15:00Z");
     private static final Instant LATER = Instant.parse("2026-12-09T11:00:00Z");
 
     @Test
     @DisplayName("FR-44/FR-21: a new task starts in TODO with server-supplied creation time")
+    // A new task is TODO, stamped with the given time, and starts at version 0.
     void newTaskStartsInTodo() {
         Task task = newTask();
 
@@ -28,6 +32,7 @@ class TaskTest {
 
     @Test
     @DisplayName("FR-32: an allowed transition changes the status and the update time")
+    // TODO -> IN_PROGRESS is allowed for an assignee: the status and update time change.
     void allowedTransitionIsApplied() {
         Task task = newTask();
 
@@ -39,6 +44,7 @@ class TaskTest {
 
     @Test
     @DisplayName("FR-41: a forbidden transition is refused, names the allowed targets and changes nothing")
+    // TODO -> DONE is not allowed: an exception explains which moves are allowed, and the task stays unchanged.
     void forbiddenTransitionIsRefused() {
         Task task = newTask();
 
@@ -52,6 +58,7 @@ class TaskTest {
         assertThat(task.getUpdatedAt()).isEqualTo(CREATED);
     }
 
+    // Helper: a valid new task created at CREATED.
     private static Task newTask() {
         return Task.create("Prepare deck", null, Priority.HIGH, LocalDate.of(2026, 12, 12), null, null, CREATED);
     }

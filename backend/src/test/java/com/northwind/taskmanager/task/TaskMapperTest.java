@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+// Imports: the mapper's collaborators and test tools (ReflectionTestUtils sets private fields).
 import com.northwind.taskmanager.common.time.BusinessTimeProperties;
 import com.northwind.taskmanager.security.Role;
 import com.northwind.taskmanager.user.AppUser;
@@ -18,19 +19,23 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// Unit tests of TaskMapper: converting a Task entity into the JSON-facing summary and details records.
 class TaskMapperTest {
 
+    // Fixed time and two sample people.
     private static final Instant NOW = Instant.parse("2026-12-09T10:15:00Z");
     private static final AppUser ALICE =
             new AppUser(UUID.fromString("a11ce000-0000-4000-8000-000000000001"), "alice", "Alice Anderson");
     private static final AppUser BOB =
             new AppUser(UUID.fromString("b0b00000-0000-4000-8000-000000000002"), "bob", "Bob Brown");
 
+    // The mapper under test with a fixed clock (so the overdue flag is predictable).
     private final TaskMapper mapper = new TaskMapper(new OverduePolicy(Clock.fixed(NOW, ZoneOffset.UTC),
             new BusinessTimeProperties(ZoneId.of("Europe/Athens"))));
 
     @Test
     @DisplayName("FR-13/FR-42: summary carries the list columns, overdue flag and the viewer's transitions")
+    // An assignee viewing a TODO task past its due date: overdue=true, and only IN_PROGRESS is offered as a next step.
     void mapsSummary() {
         Task task = task(LocalDate.of(2026, 12, 8));
 
@@ -43,6 +48,7 @@ class TaskMapperTest {
 
     @Test
     @DisplayName("FR-31/FR-42: details add description, update time and version; transitions follow the role")
+    // An assigner viewing the task sees all moves from TODO, plus description, update time and version.
     void mapsDetails() {
         Task task = task(LocalDate.of(2026, 12, 20));
 
@@ -56,6 +62,7 @@ class TaskMapperTest {
                 .containsExactly(TaskStatus.IN_PROGRESS, TaskStatus.BLOCKED, TaskStatus.DONE);
     }
 
+    // Helper: builds a task and forces its id to 42 (normally the database generates it).
     private static Task task(LocalDate dueDate) {
         Task task = Task.create("Prepare deck", "Slides for Friday", Priority.HIGH, dueDate, BOB, ALICE, NOW);
         ReflectionTestUtils.setField(task, "id", 42L);

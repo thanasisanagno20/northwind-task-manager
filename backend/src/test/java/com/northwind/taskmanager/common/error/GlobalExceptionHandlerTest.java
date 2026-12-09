@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.common.error;
 
+// Imports: JUnit, MockMvc standalone setup, simple Spring controller annotations, Hamcrest matchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -19,12 +20,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Error paths that the real endpoints cannot trigger on demand, exercised against a throwing stub controller. */
 class GlobalExceptionHandlerTest {
 
+    // A tiny MockMvc with just a stub controller and OUR error handler: no Spring context, no database.
     private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new ThrowingController())
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
     @Test
     @DisplayName("NFR-11: an unexpected error is a generic 500 with a correlation id and no internals")
+    // A surprise exception: the client gets a generic 500 with a correlation id, and the message that mentions SQL is never revealed.
     void unexpectedErrorIsGeneric() throws Exception {
         mockMvc.perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
@@ -35,6 +38,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     @DisplayName("NFR-13: an optimistic-lock failure from Hibernate is a 409 concurrent-modification")
+    // Hibernate's version-conflict exception is translated to 409 concurrent-modification.
     void optimisticLockIsConflict() throws Exception {
         mockMvc.perform(get("/race"))
                 .andExpect(status().isConflict())
@@ -43,12 +47,14 @@ class GlobalExceptionHandlerTest {
 
     @Test
     @DisplayName("SEC-01: an AccessDeniedException from method security is passed on, never turned into a 500")
+    // Access-denied errors must reach Spring Security (which answers 403), not be turned into a 500 here.
     void accessDeniedIsNotSwallowed() {
         assertThatThrownBy(() -> mockMvc.perform(get("/denied")))
                 .hasRootCauseInstanceOf(AccessDeniedException.class);
     }
 
     @RestController
+    // A fake controller whose endpoints just throw the exception under test.
     static class ThrowingController {
 
         @GetMapping("/boom")

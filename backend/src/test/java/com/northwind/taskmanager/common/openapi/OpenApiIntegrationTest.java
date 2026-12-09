@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.common.openapi;
 
+// Imports: test base and MockMvc/Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,12 +14,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// Checks the generated API documentation (OpenAPI/Swagger). It is enabled for tests via test config; off by default in the app.
 class OpenApiIntegrationTest extends AbstractIntegrationTest {
 
+    // Base URL of Keycloak's OpenID Connect endpoints for the realm.
     private static final String OIDC = "http://localhost:8080/realms/northwind/protocol/openid-connect";
 
     @Test
     @DisplayName("BON-02: /v3/api-docs is public and lists every endpoint")
+    // The JSON description must list every endpoint of the API and the main schemas.
     void apiDocsListEndpoints() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
@@ -39,6 +43,7 @@ class OpenApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-02: the OAuth2 scheme points at Keycloak and applies to every operation")
+    // The documented login (OAuth2 authorization code) points at Keycloak and applies to all operations.
     void securitySchemeIsKeycloak() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.components.securitySchemes.keycloak.type").value("oauth2"))
@@ -51,6 +56,7 @@ class OpenApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-02: problem responses are documented and the token-derived caller is not a parameter")
+    // Error responses (409/503/404/401) are documented; the internal Caller parameter must not leak into the docs.
     void problemResponsesAreDocumented() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.paths['/api/tasks/{id}'].put.responses['409'].content['application/problem+json']")
@@ -65,6 +71,7 @@ class OpenApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("BON-02: Swagger UI is public and configured for PKCE with the Swagger client")
+    // The Swagger UI page redirects to its real page, is configured with the redirect URL, and logs in with PKCE using the dedicated Swagger client.
     void swaggerUiIsServed() throws Exception {
         mockMvc.perform(get("/swagger-ui.html"))
                 .andExpect(status().is3xxRedirection())
