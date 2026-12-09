@@ -38,7 +38,7 @@ class TaskMapperTest {
 
         assertThat(summary).isEqualTo(new TaskSummary(42, "Prepare deck", TaskStatus.TODO, Priority.HIGH,
                 LocalDate.of(2026, 12, 8), true, new UserRef(BOB.getId(), "bob", "Bob Brown"),
-                new UserRef(ALICE.getId(), "alice", "Alice Anderson"), NOW, List.of(TaskStatus.IN_PROGRESS)));
+                new UserRef(ALICE.getId(), "alice", "Alice Anderson"), NOW, 0, List.of(TaskStatus.IN_PROGRESS)));
     }
 
     @Test

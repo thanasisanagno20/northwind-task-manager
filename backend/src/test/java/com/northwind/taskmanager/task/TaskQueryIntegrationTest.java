@@ -29,7 +29,8 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/tasks").with(TestUser.ALICE.token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].title", containsInAnyOrder("Bob's task", "Carol's task")));
+                .andExpect(jsonPath("$[*].title", containsInAnyOrder("Bob's task", "Carol's task")))
+                .andExpect(jsonPath("$[*].version", contains(0, 0)));
     }
 
     @Test
@@ -112,7 +113,7 @@ class TaskQueryIntegrationTest extends AbstractIntegrationTest {
                                       "fullName":"Bob Brown"},
                           "createdBy":{"id":"a11ce000-0000-4000-8000-000000000001","username":"alice",
                                        "fullName":"Alice Anderson"},
-                          "createdAt":"2026-12-01T09:00:00Z",
+                          "createdAt":"2026-12-01T09:00:00Z","version":0,
                           "allowedTransitions":["BLOCKED","DONE"]}]""", true));
     }
 
