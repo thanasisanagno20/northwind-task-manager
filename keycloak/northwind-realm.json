@@ -10,6 +10,10 @@
   "duplicateEmailsAllowed": false,
   "bruteForceProtected": true,
   "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "permanentLockout": false,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
@@ -39,12 +43,15 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "frontchannelLogout": true,
-      "fullScopeAllowed": true,
+      "fullScopeAllowed": false,
       "rootUrl": "http://localhost:4200",
       "baseUrl": "/",
-      "redirectUris": ["http://localhost:4200/"],
-      "webOrigins": ["http://localhost:4200"],
+      "redirectUris": [
+        "http://localhost:4200/"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:4200/"
@@ -62,7 +69,15 @@
             "introspection.token.claim": "true"
           }
         }
-      ]
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "web-origins",
+        "acr"
+      ],
+      "optionalClientScopes": []
     },
     {
       "clientId": "task-manager-swagger",
@@ -75,9 +90,13 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "fullScopeAllowed": true,
-      "redirectUris": ["http://localhost:8081/swagger-ui/oauth2-redirect.html"],
-      "webOrigins": ["http://localhost:8081"],
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost:8081/swagger-ui/oauth2-redirect.html"
+      ],
+      "webOrigins": [
+        "http://localhost:8081"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
@@ -94,7 +113,15 @@
             "introspection.token.claim": "true"
           }
         }
-      ]
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "web-origins",
+        "acr"
+      ],
+      "optionalClientScopes": []
     },
     {
       "clientId": "task-manager-backend",
@@ -103,7 +130,7 @@
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "redacted-demo-value",
+      "secret": "${KC_BACKEND_CLIENT_SECRET:redacted-demo-value}",
       "protocol": "openid-connect",
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
@@ -112,15 +139,38 @@
       "fullScopeAllowed": false,
       "redirectUris": [],
       "webOrigins": [],
-      "defaultClientScopes": ["basic", "roles", "profile", "service_account", "kc-admin-api"],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "service_account",
+        "kc-admin-api"
+      ],
       "optionalClientScopes": []
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "task-manager-frontend",
+      "roles": [
+        "assigner",
+        "assignee"
+      ]
+    },
+    {
+      "client": "task-manager-swagger",
+      "roles": [
+        "assigner",
+        "assignee"
+      ]
     }
   ],
   "clientScopeMappings": {
     "realm-management": [
       {
         "client": "task-manager-backend",
-        "roles": ["view-users"]
+        "roles": [
+          "view-users"
+        ]
       }
     ]
   },
@@ -133,8 +183,16 @@
       "firstName": "Alice",
       "lastName": "Anderson",
       "enabled": true,
-      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
-      "realmRoles": ["assigner"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "redacted-demo-value",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "assigner"
+      ]
     },
     {
       "id": "b0b00000-0000-4000-8000-000000000002",
@@ -144,8 +202,16 @@
       "firstName": "Bob",
       "lastName": "Brown",
       "enabled": true,
-      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
-      "realmRoles": ["assignee"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "redacted-demo-value",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "assignee"
+      ]
     },
     {
       "id": "ca201000-0000-4000-8000-000000000003",
@@ -155,8 +221,16 @@
       "firstName": "Carol",
       "lastName": "Clark",
       "enabled": true,
-      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
-      "realmRoles": ["assignee"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "redacted-demo-value",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "assignee"
+      ]
     },
     {
       "id": "da7e0000-0000-4000-8000-000000000004",
@@ -166,15 +240,25 @@
       "firstName": "Dave",
       "lastName": "Davis",
       "enabled": true,
-      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
-      "realmRoles": ["assignee"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "redacted-demo-value",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "assignee"
+      ]
     },
     {
       "username": "service-account-task-manager-backend",
       "enabled": true,
       "serviceAccountClientId": "task-manager-backend",
       "clientRoles": {
-        "realm-management": ["view-users"]
+        "realm-management": [
+          "view-users"
+        ]
       }
     }
   ]

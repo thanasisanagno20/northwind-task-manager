@@ -45,6 +45,8 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-redacted-demo-value}
+      # Substituted into the realm file at import time (${KC_BACKEND_CLIENT_SECRET:default})
+      KC_BACKEND_CLIENT_SECRET: ${KC_BACKEND_CLIENT_SECRET:-redacted-demo-value}
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
     ports:
