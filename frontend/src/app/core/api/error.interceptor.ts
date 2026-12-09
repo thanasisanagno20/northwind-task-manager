@@ -29,10 +29,10 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         // Forbidden: the user's role does not allow the action.
         if (error.status === 403) {
           notifier.error('You are not allowed to do that.');
-        // Status 0 means the browser never got an answer (server down, offline).
+          // Status 0 means the browser never got an answer (server down, offline).
         } else if (error.status === 0) {
           notifier.error('The server could not be reached. Check your connection and try again.');
-        // Server errors; 503 (Keycloak down) is left to the screen that knows its context.
+          // Server errors; 503 (Keycloak down) is left to the screen that knows its context.
         } else if (error.status >= 500 && error.status !== 503) {
           notifier.error('Something went wrong on the server. Please try again.');
         }

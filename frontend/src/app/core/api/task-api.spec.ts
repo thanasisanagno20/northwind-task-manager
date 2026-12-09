@@ -8,6 +8,7 @@ import { TaskApi } from './task-api';
 import { UserApi } from './user-api';
 
 describe('API clients', () => {
+  // The test "server": it lets the test see each request and decide the answer.
   let controller: HttpTestingController;
 
   beforeEach(() => {
@@ -17,8 +18,10 @@ describe('API clients', () => {
     controller = TestBed.inject(HttpTestingController);
   });
 
+  // Fails if a request was sent that the test did not expect or answer.
   afterEach(() => controller.verify());
 
+  // A sample task body used by the create/update tests.
   const body: CreateTaskRequest = {
     title: 'Prepare deck',
     description: null,
@@ -32,10 +35,12 @@ describe('API clients', () => {
     beforeEach(() => (api = TestBed.inject(TaskApi)));
 
     it('lists tasks without query parameters by default', () => {
+      // subscribe() starts the request; expectOne asserts exactly one matching request was made.
       api.list().subscribe();
       const request = controller.expectOne('/api/tasks');
       expect(request.request.method).toBe('GET');
       expect(request.request.params.keys()).toEqual([]);
+      // flush() answers it with an empty list.
       request.flush([]);
     });
 
@@ -48,11 +53,13 @@ describe('API clients', () => {
     });
 
     it('omits empty filters', () => {
+      // Null and empty filters must not appear in the URL at all.
       api.list({ status: null, assigneeId: '' }).subscribe();
       controller.expectOne('/api/tasks').flush([]);
     });
 
     it('gets, creates, updates, deletes and changes status with the contract URLs and bodies', () => {
+      // Each call must use the right HTTP method, URL and body (the API contract).
       api.get(42).subscribe();
       const get = controller.expectOne('/api/tasks/42');
       expect(get.request.method).toBe('GET');
@@ -73,11 +80,13 @@ describe('API clients', () => {
       api.delete(42).subscribe();
       const remove = controller.expectOne('/api/tasks/42');
       expect(remove.request.method).toBe('DELETE');
+      // 204 No Content: success without a body.
       remove.flush(null, { status: 204, statusText: 'No Content' });
 
       api.changeStatus(42, 'IN_PROGRESS', 7).subscribe();
       const patch = controller.expectOne('/api/tasks/42/status');
       expect(patch.request.method).toBe('PATCH');
+      // The version travels with the status change (optimistic locking).
       expect(patch.request.body).toEqual({ status: 'IN_PROGRESS', version: 7 });
       patch.flush({});
     });

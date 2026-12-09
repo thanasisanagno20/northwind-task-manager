@@ -6,6 +6,7 @@ import { AuthStatus } from './auth.models';
 import { AuthService } from './auth.service';
 
 describe('authGuard', () => {
+  // Fake status and a fake AuthService with spies.
   const status = signal<AuthStatus>('ready');
   const auth = {
     status,
@@ -17,9 +18,11 @@ describe('authGuard', () => {
     status.set('ready');
     auth.ensureAuthenticated.mockReset();
     auth.login.mockReset();
+    // Give the guard the fake service instead of the real one.
     TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }] });
   });
 
+  // Calls the guard function as the router would (inside an injection context, with minimal route objects).
   function runGuard(): Promise<unknown> {
     return TestBed.runInInjectionContext(() =>
       authGuard({} as ActivatedRouteSnapshot, { url: '/tasks' } as RouterStateSnapshot),
@@ -27,6 +30,7 @@ describe('authGuard', () => {
   }
 
   it('allows navigation when the user has a valid token', async () => {
+    // The fake says: a valid token exists.
     auth.ensureAuthenticated.mockResolvedValue(true);
 
     expect(await runGuard()).toBe(true);
@@ -34,6 +38,7 @@ describe('authGuard', () => {
   });
 
   it('blocks navigation and redirects to Keycloak when logged out', async () => {
+    // The fake says: nobody is signed in.
     auth.ensureAuthenticated.mockResolvedValue(false);
 
     expect(await runGuard()).toBe(false);

@@ -1,3 +1,4 @@
+// Harnesses drive Material components like a user would.
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -7,10 +8,12 @@ import { BOB, CAROL } from '../../../testing/fixtures';
 import { TaskFilters } from './task-filters';
 
 describe('TaskFilters', () => {
+  // Component, harness finder, and every filter value the component emitted.
   let fixture: ComponentFixture<TaskFilters>;
   let loader: HarnessLoader;
   let emitted: TaskFilter[];
 
+  // Fresh component before every test, with two assignees to choose from.
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [TaskFilters] }).compileComponents();
     fixture = TestBed.createComponent(TaskFilters);
@@ -22,6 +25,7 @@ describe('TaskFilters', () => {
   });
 
   it('offers every status and emits the chosen one', async () => {
+    // Find the status dropdown by its test id, then open it.
     const select = await loader.getHarness(
       MatSelectHarness.with({ selector: '[data-testid="status-filter"]' }),
     );
@@ -37,10 +41,12 @@ describe('TaskFilters', () => {
 
     await select.clickOptions({ text: 'Blocked' });
 
+    // at(-1) = the last emitted value.
     expect(emitted.at(-1)).toEqual({ status: 'BLOCKED' });
   });
 
   it('keeps the other filter when choosing an assignee', async () => {
+    // Start with a status filter already active.
     fixture.componentRef.setInput('filter', { status: 'TODO' });
     await fixture.whenStable();
     const select = await loader.getHarness(
@@ -50,10 +56,12 @@ describe('TaskFilters', () => {
     await select.open();
     await select.clickOptions({ text: 'Carol Clark' });
 
+    // Both filters are present: picking an assignee must not erase the status.
     expect(emitted.at(-1)).toEqual({ status: 'TODO', assigneeId: CAROL.id });
   });
 
   it('disables the assignee filter when the list is unavailable', async () => {
+    // Simulate that loading the assignees failed.
     fixture.componentRef.setInput('assigneesUnavailable', true);
     await fixture.whenStable();
     const select = await loader.getHarness(

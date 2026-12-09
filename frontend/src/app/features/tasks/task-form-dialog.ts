@@ -230,21 +230,21 @@ export class TaskFormDialog implements OnInit {
       this.formError.set(
         unmatched.length > 0 ? unmatched.join(' ') : 'Please correct the highlighted fields.',
       );
-    // 409 concurrent-modification: someone saved a newer version first; offer to reload.
+      // 409 concurrent-modification: someone saved a newer version first; offer to reload.
     } else if (problem.status === 409 && isProblemKind(problem, 'concurrent-modification')) {
       this.conflict.set(true);
       this.formError.set(
         'Someone else changed this task while you were editing it. Reload to get the latest ' +
           'version; your unsaved changes will be replaced.',
       );
-    // 404: the task was deleted meanwhile.
+      // 404: the task was deleted meanwhile.
     } else if (problem.status === 404) {
       this.gone.set(true);
       this.formError.set('This task no longer exists.');
-    // 503: Keycloak could not confirm the assignee.
+      // 503: Keycloak could not confirm the assignee.
     } else if (problem.status === 503) {
       this.formError.set('The assignee list is unavailable right now. Please try again later.');
-    // Other client errors: show the server's explanation (403 was already announced globally).
+      // Other client errors: show the server's explanation (403 was already announced globally).
     } else if (problem.status >= 400 && problem.status < 500 && problem.status !== 403) {
       this.formError.set(problemMessage(problem));
     } else {

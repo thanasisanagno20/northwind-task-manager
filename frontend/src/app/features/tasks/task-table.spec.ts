@@ -4,8 +4,10 @@ import { aTask, CAROL } from '../../../testing/fixtures';
 import { TaskTable } from './task-table';
 
 describe('TaskTable', () => {
+  // The component under test (kept so tests can subscribe to its outputs).
   let fixture: ComponentFixture<TaskTable>;
 
+  // Renders the table with the given rows and role, returns the HTML element.
   async function render(tasks: TaskSummary[], isAssigner = true): Promise<HTMLElement> {
     await TestBed.configureTestingModule({ imports: [TaskTable] }).compileComponents();
     fixture = TestBed.createComponent(TaskTable);
@@ -15,6 +17,7 @@ describe('TaskTable', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  // Finds a row by the data-task-id attribute the template puts on it.
   function row(element: HTMLElement, id: number): HTMLElement {
     return element.querySelector(`tr[data-task-id="${id}"]`) as HTMLElement;
   }
@@ -24,7 +27,9 @@ describe('TaskTable', () => {
       aTask({ status: 'IN_PROGRESS', priority: 'HIGH', assignee: CAROL, dueDate: '2026-12-20' }),
     ]);
 
+    // Read all header texts (spread turns the NodeList into an array).
     const headers = [...element.querySelectorAll('th')].map((th) => th.textContent?.trim());
+    // The seven visible columns, in order.
     expect(headers.slice(0, 7)).toEqual([
       'Title',
       'Status',
@@ -34,6 +39,7 @@ describe('TaskTable', () => {
       'Created by',
       'Created at',
     ]);
+    // The values are shown in human-readable form (labels, formatted date, full names).
     const text = row(element, 1).textContent ?? '';
     expect(text).toContain('Prepare sprint review deck');
     expect(text).toContain('In progress');
@@ -44,6 +50,7 @@ describe('TaskTable', () => {
   });
 
   it('keeps the order returned by the API', async () => {
+    // Ids deliberately not sorted: the table must not re-sort what the server sent.
     const element = await render([aTask({ id: 3 }), aTask({ id: 1 }), aTask({ id: 2 })]);
 
     const ids = [...element.querySelectorAll('tr[data-task-id]')].map((tr) =>
@@ -58,6 +65,7 @@ describe('TaskTable', () => {
       aTask({ id: 2, overdue: false }),
     ]);
 
+    // Row 1 is overdue: highlighted and badged. Row 2 is not.
     expect(row(element, 1).classList).toContain('overdue-row');
     expect(row(element, 1).querySelector('app-overdue-badge')?.textContent).toContain('Overdue');
     expect(row(element, 2).classList).not.toContain('overdue-row');
@@ -65,6 +73,7 @@ describe('TaskTable', () => {
   });
 
   it('labels the author column "Assigned by" for assignees', async () => {
+    // false = rendered for an assignee.
     const element = await render([aTask()], false);
 
     const headers = [...element.querySelectorAll('th')].map((th) => th.textContent?.trim());
@@ -73,6 +82,7 @@ describe('TaskTable', () => {
   });
 
   describe('role-aware actions', () => {
+    // All Edit buttons in the table.
     function editButtons(element: HTMLElement): HTMLButtonElement[] {
       return [...element.querySelectorAll('button')].filter(
         (b) => b.textContent?.trim() === 'Edit',
@@ -82,10 +92,12 @@ describe('TaskTable', () => {
     it('gives assigners an Edit action per row that emits the task', async () => {
       const task = aTask({ id: 7, title: 'Deck' });
       const element = await render([task], true);
+      // Collect what the component emits when Edit is clicked.
       const edited: TaskSummary[] = [];
       fixture.componentInstance.edit.subscribe((t) => edited.push(t));
 
       const [edit] = editButtons(element);
+      // The accessible name says which task the button belongs to.
       expect(edit.getAttribute('aria-label')).toBe('Edit task Deck');
       edit.click();
 
@@ -110,8 +122,10 @@ describe('TaskTable', () => {
     it('shows no edit/delete actions to assignees but lets them change status', async () => {
       const element = await render([aTask({ allowedTransitions: ['IN_PROGRESS'] })], false);
 
+      // No Edit/Delete for assignees (the backend enforces this too)...
       expect(editButtons(element)).toEqual([]);
       expect(element.textContent).not.toContain('Delete');
+      // ...but the status dropdown is there.
       expect(element.querySelector('app-status-select mat-select')).not.toBeNull();
       expect(element.querySelector('.mat-column-actions')).toBeNull();
     });
@@ -123,6 +137,7 @@ describe('TaskTable', () => {
     const opened: TaskSummary[] = [];
     fixture.componentInstance.open.subscribe((t) => opened.push(t));
 
+    // The title is a button named after the task.
     const title = element.querySelector('button[aria-label="Open details of Deck"]') as HTMLElement;
     expect(title.textContent?.trim()).toBe('Deck');
     title.click();

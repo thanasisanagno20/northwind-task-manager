@@ -308,12 +308,12 @@ export class TaskListPage implements OnInit {
     if (problem.status === 404) {
       this.notifier.error('This task no longer exists.');
       this.reload();
-    // 409: the row is out of date or the move is not allowed.
+      // 409: the row is out of date or the move is not allowed.
     } else if (problem.status === 409) {
       const stale = staleMessage !== undefined && isProblemKind(problem, 'concurrent-modification');
       this.notifier.error(stale ? staleMessage : problemMessage(problem, fallback));
       this.reload();
-    // 400: nothing to refresh, just say why.
+      // 400: nothing to refresh, just say why.
     } else if (problem.status === 400) {
       this.notifier.error(problemMessage(problem, fallback));
     }

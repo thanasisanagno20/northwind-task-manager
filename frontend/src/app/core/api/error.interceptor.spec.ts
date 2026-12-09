@@ -5,14 +5,17 @@ import { Notifier } from '../notifications/notifier';
 import { errorInterceptor } from './error.interceptor';
 
 describe('errorInterceptor', () => {
+  // http sends requests; controller lets the test answer them without a real network.
   let http: HttpClient;
   let controller: HttpTestingController;
+  // Fake notifier: spies for the toast messages.
   const notifier = { error: vi.fn(), info: vi.fn() };
 
   beforeEach(() => {
     notifier.error.mockReset();
     TestBed.configureTestingModule({
       providers: [
+        // The HTTP client with only the interceptor under test, backed by the test controller.
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         { provide: Notifier, useValue: notifier },
@@ -22,12 +25,15 @@ describe('errorInterceptor', () => {
     controller = TestBed.inject(HttpTestingController);
   });
 
+  // Fails the test if a request was left unanswered.
   afterEach(() => controller.verify());
 
+  // Sends a GET and makes the "server" answer with the given error status; returns the error the caller sees.
   function fail(status: number, url = '/api/tasks'): unknown {
     let received: unknown;
     http.get(url).subscribe({ error: (e: unknown) => (received = e) });
     const request = controller.expectOne(url);
+    // Status 0 simulates a network failure (no response at all).
     if (status === 0) {
       request.error(new ProgressEvent('error'), { status: 0 });
     } else {
@@ -48,6 +54,7 @@ describe('errorInterceptor', () => {
   });
 
   it('leaves errors the screens handle themselves alone', () => {
+    // The error must still reach the caller (defined) but no toast is shown.
     for (const status of [400, 401, 404, 409, 503]) {
       expect(fail(status)).toBeDefined();
     }
@@ -55,6 +62,7 @@ describe('errorInterceptor', () => {
   });
 
   it('ignores non-API requests', () => {
+    // A failing call to Keycloak (not our API) must stay silent.
     fail(500, 'http://localhost:8080/realms/northwind/protocol/openid-connect/token');
     expect(notifier.error).not.toHaveBeenCalled();
   });

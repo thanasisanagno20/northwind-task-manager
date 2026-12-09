@@ -155,7 +155,7 @@ export class TaskDetailsDialog implements OnInit {
           // Deleted meanwhile.
           if (problem.status === 404) {
             this.markGone();
-          // Stale version or a move that is no longer allowed: explain and reload fresh data.
+            // Stale version or a move that is no longer allowed: explain and reload fresh data.
           } else if (problem.status === 409) {
             this.statusError.set(
               isProblemKind(problem, 'concurrent-modification')

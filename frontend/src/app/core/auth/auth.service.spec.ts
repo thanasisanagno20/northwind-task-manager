@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+// The OIDC library whose OAuthService we replace with a fake in these tests.
 import { OAuthEvent, OAuthService } from 'angular-oauth2-oidc';
 import { Subject } from 'rxjs';
 import { CurrentUser } from '../api/models';
@@ -7,12 +8,14 @@ import { AuthService, roleFromClaims } from './auth.service';
 
 /** Builds an unsigned JWT with the given payload (the client never verifies signatures). */
 function fakeJwt(payload: object): string {
+  // Same base64url encoding a real token uses; the signature part is just "sig".
   const json = new TextEncoder().encode(JSON.stringify(payload));
   const base64 = btoa(String.fromCharCode(...json));
   return `e30.${base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.sig`;
 }
 
 describe('AuthService', () => {
+  // A hand-made stand-in for OAuthService: every method is a spy whose result a test can choose.
   let oauth: {
     events: Subject<OAuthEvent>;
     configure: ReturnType<typeof vi.fn>;
@@ -27,13 +30,16 @@ describe('AuthService', () => {
     initCodeFlow: ReturnType<typeof vi.fn>;
     logOut: ReturnType<typeof vi.fn>;
   };
+  // The real AuthService under test, and a Subject that lets a test decide when /api/me answers.
   let service: AuthService;
   let me: Subject<CurrentUser>;
 
   beforeEach(() => {
     oauth = {
+      // Subject: a stream the test can push library events into.
       events: new Subject<OAuthEvent>(),
       configure: vi.fn(),
+      // Defaults: discovery and login callback succeed, nobody is signed in.
       loadDiscoveryDocument: vi.fn().mockResolvedValue({}),
       tryLoginCodeFlow: vi.fn().mockResolvedValue(undefined),
       setupAutomaticSilentRefresh: vi.fn(),
@@ -48,6 +54,7 @@ describe('AuthService', () => {
     me = new Subject<CurrentUser>();
     TestBed.configureTestingModule({
       providers: [
+        // Inject the fakes instead of the real library and the real API client.
         { provide: OAuthService, useValue: oauth },
         { provide: UserApi, useValue: { me: () => me } },
       ],
@@ -55,6 +62,7 @@ describe('AuthService', () => {
     service = TestBed.inject(AuthService);
   });
 
+  // Simulates a signed-in user: a valid token with these roles, these identity claims, and a library event.
   function signInAs(roles: string[], claims: object): void {
     oauth.hasValidAccessToken.mockReturnValue(true);
     oauth.getAccessToken.mockReturnValue(fakeJwt({ realm_access: { roles } }));
@@ -63,9 +71,11 @@ describe('AuthService', () => {
   }
 
   it('prefers the role from /api/me over the token claims once loaded', () => {
+    // The token hint says assignee...
     signInAs(['assignee'], { name: 'Alice Anderson', preferred_username: 'alice' });
     expect(service.role()).toBe('ASSIGNEE');
 
+    // ...but the authoritative /api/me answer says assigner, and it wins.
     service.loadCurrentUser();
     me.next({ id: 'u1', username: 'alice', fullName: 'Alice A.', role: 'ASSIGNER' });
 
@@ -77,6 +87,7 @@ describe('AuthService', () => {
     signInAs(['assignee'], { name: 'Bob Brown', preferred_username: 'bob' });
 
     service.loadCurrentUser();
+    // /api/me fails: the app keeps working with what the token says.
     me.error(new Error('500'));
 
     expect(service.user()?.fullName).toBe('Bob Brown');
@@ -85,6 +96,7 @@ describe('AuthService', () => {
   it('configures code flow with PKCE, exact redirect URIs and refresh-token renewal', async () => {
     await service.init();
 
+    // The first argument of the first configure() call is the OIDC settings object.
     const config = oauth.configure.mock.calls[0][0];
     expect(config).toMatchObject({
       issuer: 'http://localhost:8080/realms/northwind',
@@ -96,6 +108,7 @@ describe('AuthService', () => {
       requireHttps: 'remoteOnly',
       useSilentRefresh: false,
     });
+    // PKCE must stay on (disablePKCE not set).
     expect(config.disablePKCE).toBeFalsy();
     expect(oauth.tryLoginCodeFlow).toHaveBeenCalled();
     expect(oauth.setupAutomaticSilentRefresh).toHaveBeenCalled();
@@ -103,20 +116,28 @@ describe('AuthService', () => {
   });
 
   it('reports unavailable when the discovery document cannot be loaded', async () => {
+    // Keycloak cannot be reached.
     oauth.loadDiscoveryDocument.mockRejectedValue(new Error('network'));
 
     await service.init();
 
+    // The app says so instead of looping on redirects, and does not even try the login callback.
     expect(service.status()).toBe('unavailable');
     expect(oauth.tryLoginCodeFlow).not.toHaveBeenCalled();
   });
 
   it('removes the iss and session_state callback parameters from the address bar', async () => {
+    // Remember the address, pretend we came back from Keycloak with extra parameters, and restore it afterwards.
     const original = location.pathname + location.search + location.hash;
-    history.replaceState(null, '', '/tasks?iss=http%3A%2F%2Fkc%2Frealms%2Fx&session_state=abc&status=TODO');
+    history.replaceState(
+      null,
+      '',
+      '/tasks?iss=http%3A%2F%2Fkc%2Frealms%2Fx&session_state=abc&status=TODO',
+    );
     try {
       await service.init();
 
+      // Only our own parameter (status) remains in the address bar.
       expect(location.pathname).toBe('/tasks');
       expect(location.search).toBe('?status=TODO');
     } finally {
@@ -125,6 +146,7 @@ describe('AuthService', () => {
   });
 
   it('still becomes ready when the login callback is invalid', async () => {
+    // A stale or forged callback must not crash the app; the guard will start a new login.
     oauth.tryLoginCodeFlow.mockRejectedValue(new Error('invalid state'));
 
     await service.init();
@@ -135,6 +157,7 @@ describe('AuthService', () => {
   it('derives user and role from the tokens', () => {
     oauth.hasValidAccessToken.mockReturnValue(true);
     oauth.getAccessToken.mockReturnValue(fakeJwt({ realm_access: { roles: ['assigner'] } }));
+    // Greek letters check that non-ASCII names survive.
     oauth.getIdentityClaims.mockReturnValue({
       name: 'Αλίκη Anderson',
       preferred_username: 'alice',
@@ -150,12 +173,14 @@ describe('AuthService', () => {
   });
 
   it('has no user when signed out', () => {
+    // Nobody signed in: no user, no role, and certainly not an assigner.
     expect(service.user()).toBeNull();
     expect(service.role()).toBeNull();
     expect(service.isAssigner()).toBe(false);
   });
 
   it('renews an expired access token with the refresh token', async () => {
+    // The access token expired but a refresh token exists; a successful refresh makes the token valid.
     oauth.getRefreshToken.mockReturnValue('refresh');
     oauth.refreshToken.mockImplementation(async () => {
       oauth.hasValidAccessToken.mockReturnValue(true);
@@ -167,12 +192,14 @@ describe('AuthService', () => {
 
   it('is not authenticated when refreshing fails', async () => {
     oauth.getRefreshToken.mockReturnValue('refresh');
+    // Keycloak rejects the refresh token (for example the session ended).
     oauth.refreshToken.mockRejectedValue(new Error('invalid_grant'));
 
     expect(await service.ensureAuthenticated()).toBe(false);
   });
 
   it('only exposes the access token while it is valid', () => {
+    // An expired token must never be handed out.
     oauth.getAccessToken.mockReturnValue('token');
     expect(service.accessToken()).toBeNull();
     oauth.hasValidAccessToken.mockReturnValue(true);
@@ -181,6 +208,7 @@ describe('AuthService', () => {
 
   it('shares one refresh request between concurrent callers', async () => {
     oauth.getRefreshToken.mockReturnValue('refresh');
+    // The fake refresh stays pending until the test calls finish().
     let finish: () => void = () => undefined;
     oauth.refreshToken.mockImplementation(
       () =>
@@ -193,6 +221,7 @@ describe('AuthService', () => {
         }),
     );
 
+    // Two callers ask at the same time...
     const first = service.validAccessToken();
     const second = service.refreshAccessToken();
     await Promise.resolve();
@@ -200,10 +229,12 @@ describe('AuthService', () => {
 
     expect(await first).toBe('fresh');
     expect(await second).toBe(true);
+    // ...but only one request goes to Keycloak (refresh tokens may be single-use).
     expect(oauth.refreshToken).toHaveBeenCalledOnce();
   });
 
   it('starts the login redirect only once', () => {
+    // Calling login twice (two failing requests) must not start two redirects.
     service.login();
     service.login();
     expect(oauth.initCodeFlow).toHaveBeenCalledOnce();
@@ -217,12 +248,14 @@ describe('AuthService', () => {
   });
 });
 
+// The pure function that turns Keycloak role names into the app's role.
 describe('roleFromClaims', () => {
   it('maps realm roles to the application role', () => {
     expect(roleFromClaims({ realm_access: { roles: ['assignee'] } })).toBe('ASSIGNEE');
     expect(roleFromClaims({ realm_access: { roles: ['offline_access', 'assigner'] } })).toBe(
       'ASSIGNER',
     );
+    // Unknown roles and missing claims give no application role.
     expect(roleFromClaims({ realm_access: { roles: ['other'] } })).toBeNull();
     expect(roleFromClaims({})).toBeNull();
   });

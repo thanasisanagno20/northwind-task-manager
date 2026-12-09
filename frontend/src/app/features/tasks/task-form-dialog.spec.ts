@@ -6,11 +6,14 @@ import { BOB, CAROL, aTaskDetails } from '../../../testing/fixtures';
 import { TaskFormDialog, TaskFormDialogData } from './task-form-dialog';
 
 describe('TaskFormDialog', () => {
+  // Component, fake HTTP server, its HTML and a spy for the dialog reference.
   let fixture: ComponentFixture<TaskFormDialog>;
   let controller: HttpTestingController;
   let element: HTMLElement;
   const dialogRef = { close: vi.fn() };
 
+  // Opens the dialog (create mode, or edit mode when data has a taskId) and answers the assignee request
+  // either with a list or with a 503 (Keycloak down).
   async function open(data: TaskFormDialogData, assignees: 'ok' | 503 = 'ok'): Promise<void> {
     dialogRef.close.mockReset();
     await TestBed.configureTestingModule({
@@ -26,6 +29,7 @@ describe('TaskFormDialog', () => {
     fixture = TestBed.createComponent(TaskFormDialog);
     element = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
+    // The dialog always asks for the assignee list first.
     const assigneeRequest = controller.expectOne('/api/users/assignees');
     if (assignees === 'ok') {
       assigneeRequest.flush([BOB, CAROL]);
@@ -38,19 +42,23 @@ describe('TaskFormDialog', () => {
     await fixture.whenStable();
   }
 
+  // Gives tests access to the (protected) form.
   function form() {
     return fixture.componentInstance['form'];
   }
 
+  // Clicks the submit button like a user.
   async function submit(): Promise<void> {
     (element.querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await fixture.whenStable();
   }
 
+  // All visible validation messages joined with "|".
   function errorsText(): string {
     return [...element.querySelectorAll('mat-error')].map((e) => e.textContent?.trim()).join('|');
   }
 
+  // A valid form: the title has spaces around it and the description is only spaces, to prove trimming.
   const validValues = {
     title: '  Prepare deck  ',
     description: '   ',
@@ -59,17 +67,20 @@ describe('TaskFormDialog', () => {
     assigneeId: BOB.id,
   };
 
+  // No request may be left unanswered or unexpected.
   afterEach(() => controller.verify());
 
   describe('validation', () => {
     beforeEach(() => open({}));
 
     it('requires title, due date and assignee and sends nothing while invalid', async () => {
+      // Submit an empty form.
       await submit();
 
       expect(errorsText()).toContain('Title is required.');
       expect(errorsText()).toContain('Due date is required.');
       expect(errorsText()).toContain('Assignee is required.');
+      // Nothing was sent to the server.
       controller.expectNone('/api/tasks');
     });
 
@@ -79,11 +90,13 @@ describe('TaskFormDialog', () => {
     });
 
     it('limits title to 200 and description to 5000 characters after trimming', () => {
+      // Exactly 200 characters (plus spaces that do not count) is fine; 201 is too long.
       form().controls.title.setValue(`  ${'a'.repeat(200)}  `);
       expect(form().controls.title.valid).toBe(true);
       form().controls.title.setValue('a'.repeat(201));
       expect(form().controls.title.hasError('maxlength')).toBe(true);
 
+      // Same for the description with 5000.
       form().controls.description.setValue('d'.repeat(5000));
       expect(form().controls.description.valid).toBe(true);
       form().controls.description.setValue('d'.repeat(5001));
@@ -91,6 +104,7 @@ describe('TaskFormDialog', () => {
     });
 
     it('rejects impossible dates', () => {
+      // There is no February 30.
       form().controls.dueDate.setValue('2026-02-30');
       expect(form().controls.dueDate.hasError('isoDate')).toBe(true);
     });
@@ -104,6 +118,7 @@ describe('TaskFormDialog', () => {
       await submit();
 
       const request = controller.expectOne({ method: 'POST', url: '/api/tasks' });
+      // Trimmed title; a blank description becomes null; the date stays a plain string.
       expect(request.request.body).toEqual({
         title: 'Prepare deck',
         description: null,
@@ -115,6 +130,7 @@ describe('TaskFormDialog', () => {
       request.flush(created, { status: 201, statusText: 'Created' });
       await fixture.whenStable();
 
+      // The dialog closes handing the created task back to the page.
       expect(dialogRef.close).toHaveBeenCalledWith(created);
     });
 
@@ -122,6 +138,7 @@ describe('TaskFormDialog', () => {
       form().setValue(validValues);
       await submit();
 
+      // The server rejects the assignee (for example the caller picked themselves).
       controller.expectOne('/api/tasks').flush(
         {
           type: 'https://northwind.example/problems/validation-error',
@@ -135,6 +152,7 @@ describe('TaskFormDialog', () => {
       expect(form().controls.assigneeId.getError('server')).toBe(
         'cannot assign a task to yourself',
       );
+      // The message is visible next to the field, and the dialog stays open.
       expect(errorsText()).toContain('cannot assign a task to yourself');
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
@@ -143,6 +161,7 @@ describe('TaskFormDialog', () => {
       form().setValue(validValues);
       await submit();
 
+      // Keycloak is down while the backend verifies the assignee.
       controller
         .expectOne('/api/tasks')
         .flush({ status: 503 }, { status: 503, statusText: 'Service Unavailable' });
@@ -155,21 +174,25 @@ describe('TaskFormDialog', () => {
   });
 
   it('says when the assignee list cannot be loaded (503)', async () => {
+    // The assignee list request fails with 503.
     await open({}, 503);
 
     expect(element.textContent).toContain('Assignee list unavailable');
   });
 
   describe('edit', () => {
+    // The task to edit, at version 3.
     const task = aTaskDetails({ id: 5, title: 'Old', assignee: CAROL, version: 3 });
 
     beforeEach(async () => {
+      // Edit mode: the dialog fetches the task after the assignees.
       await open({ taskId: 5 });
       controller.expectOne({ method: 'GET', url: '/api/tasks/5' }).flush(task);
       await fixture.whenStable();
     });
 
     it('loads the task and sends its version with the update', async () => {
+      // The form is filled with the loaded task.
       expect(form().getRawValue()).toEqual({
         title: 'Old',
         description: 'Slides for Friday.',
@@ -182,11 +205,13 @@ describe('TaskFormDialog', () => {
       await submit();
 
       const request = controller.expectOne({ method: 'PUT', url: '/api/tasks/5' });
+      // The update includes the loaded version (3).
       expect(request.request.body).toMatchObject({ title: 'New title', version: 3 });
       request.flush(aTaskDetails({ id: 5, version: 4 }));
     });
 
     it('offers a reload after a concurrent modification (409)', async () => {
+      // Save without changes; the server says the task changed meanwhile.
       await submit();
       controller.expectOne({ method: 'PUT', url: '/api/tasks/5' }).flush(
         {
@@ -200,6 +225,7 @@ describe('TaskFormDialog', () => {
 
       const alert = element.querySelector('[role="alert"]');
       expect(alert?.textContent).toContain('Someone else changed this task');
+      // Click "Reload task": the dialog re-reads the latest version.
       const reload = [...(alert?.querySelectorAll('button') ?? [])].find((b) =>
         b.textContent?.includes('Reload'),
       );
@@ -209,6 +235,7 @@ describe('TaskFormDialog', () => {
         .flush(aTaskDetails({ id: 5, title: 'Changed elsewhere', version: 4 }));
       await fixture.whenStable();
 
+      // The form shows the other person's change, and saving now uses version 4.
       expect(form().controls.title.value).toBe('Changed elsewhere');
       await submit();
       const retry = controller.expectOne({ method: 'PUT', url: '/api/tasks/5' });
@@ -220,22 +247,26 @@ describe('TaskFormDialog', () => {
   describe('edit when the task cannot be loaded', () => {
     beforeEach(async () => {
       await open({ taskId: 5 });
+      // Loading the task to edit fails with a server error.
       controller
         .expectOne({ method: 'GET', url: '/api/tasks/5' })
         .flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
       await fixture.whenStable();
     });
 
+    // The submit button.
     function saveButton(): HTMLButtonElement {
       return element.querySelector('button[type="submit"]') as HTMLButtonElement;
     }
 
     it('never falls back to creating a task', async () => {
+      // Save is disabled, and even calling save() directly must do nothing.
       expect(saveButton().disabled).toBe(true);
       form().setValue(validValues);
       fixture.componentInstance['save']();
       await fixture.whenStable();
 
+      // Neither a create nor an update was sent (a half-loaded edit must never create a duplicate).
       controller.expectNone({ method: 'POST' });
       controller.expectNone({ method: 'PUT' });
     });
@@ -248,11 +279,13 @@ describe('TaskFormDialog', () => {
       );
       retry?.click();
 
+      // The retry succeeds.
       controller
         .expectOne({ method: 'GET', url: '/api/tasks/5' })
         .flush(aTaskDetails({ id: 5, version: 2 }));
       await fixture.whenStable();
 
+      // The error disappears and Save works again.
       expect(element.querySelector('[role="alert"]')).toBeNull();
       expect(saveButton().disabled).toBe(false);
     });

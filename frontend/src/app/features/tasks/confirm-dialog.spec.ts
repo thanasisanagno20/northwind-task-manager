@@ -3,8 +3,10 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ConfirmDialog } from './confirm-dialog';
 
 describe('ConfirmDialog', () => {
+  // Fake MatDialogRef: a spy that records what the dialog closes with.
   const dialogRef = { close: vi.fn() };
 
+  // Renders the dialog with fake data and the fake dialog reference.
   async function render(): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [ConfirmDialog],
@@ -25,6 +27,7 @@ describe('ConfirmDialog', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  // Finds a button by its visible text.
   function button(element: HTMLElement, text: string): HTMLButtonElement {
     return [...element.querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === text,
@@ -40,6 +43,7 @@ describe('ConfirmDialog', () => {
     expect(element.textContent).toContain('"Deck" will be deleted.');
     button(element, 'Delete').click();
 
+    // Only the confirm button returns true.
     expect(dialogRef.close).toHaveBeenCalledWith(true);
   });
 
@@ -47,9 +51,11 @@ describe('ConfirmDialog', () => {
     const element = await render();
 
     const cancel = button(element, 'Cancel');
+    // Focus starts on Cancel so a hasty Enter does not delete anything.
     expect(cancel.hasAttribute('cdkFocusInitial')).toBe(true);
     cancel.click();
 
+    // Material's close button returns an empty value, which the page treats as "not confirmed".
     expect(dialogRef.close).toHaveBeenCalledWith('');
   });
 });
