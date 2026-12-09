@@ -54,8 +54,9 @@ Current user from the token (and upserted into `app_user`). Roles: any authentic
 ### Check order (all endpoints)
 401 token → 403 role (enforced in the security filter chain, before body binding) → 400 body/params → 404 object →
 409 state/version. Ownership is checked before the status transition, so a 409 never describes a foreign task.
-On `PUT /api/tasks/{id}` the "valid assignee" rule (400) depends on the stored task, so it runs after the 404 lookup
-and before the version check (409); body validation still runs before the lookup.
+On `PUT /api/tasks/{id}` the "valid assignee" rule (400) needs the stored task and a Keycloak lookup, so it runs last:
+body validation (400) → 404 lookup → 409 stale `version` → 400 invalid assignee. Keycloak is only asked when the
+assignee actually changes, and never while a database transaction is open.
 
 ### `GET /api/users/assignees`
 Users with realm role `assignee`, excluding the caller, sorted by full name. Roles: **assigner**.
