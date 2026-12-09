@@ -125,7 +125,7 @@ Original analysis:
   ADR-004, BFF listed as future work.
 - TypeScript pinned to `~6.0.3` (Angular 22 rejects TypeScript 7).
 - Realm import file naming (`<realm>-realm.json`) and the service-account role JSON are verified at runtime in P2.3.
-## ADR-018 Listing assignees with a least-privilege service account — *Proposed, awaiting product-owner decision*
+## ADR-018 Listing assignees with a least-privilege service account — *Accepted: Option A (product owner, 2026-12-09)*
 - **Context (verified at runtime, P2.3):** Keycloak 26.8 admin tokens need the `kc-admin-api` client scope (audience =
   admin API URL); added to `task-manager-backend`. With only `realm-management/view-users`, the service account can call
   `GET /users` and `GET /users/{id}/role-mappings/realm` (200) but **not** `GET /roles/assignee/users` (403): that endpoint
@@ -136,4 +136,8 @@ Original analysis:
   brief), at the cost of letting the backend read realm configuration (roles, flows, identity-provider settings).
 - **Option C:** model assignees as a Keycloak group whose members get the role; `GET /groups/{id}/members` works with
   `view-users`, but it adds a second concept users must maintain.
-- **Interim:** the realm grants only `view-users` (Option A) until decided.
+- **Decision:** Option A. The backend's service account keeps only `view-users`; it never gets `view-realm`.
+- **Consequences:** least privilege holds, and no realm change is needed. The 1 + N calls are fine for a team of this
+  size with a 60 s cache. A directory of thousands of users would need Option C, or a user-federation/event listener
+  that keeps a local copy. Only direct realm-role mappings count; a role granted through a composite role or group is
+  not seen.
