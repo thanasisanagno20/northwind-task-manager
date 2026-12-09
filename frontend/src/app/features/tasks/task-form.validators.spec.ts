@@ -1,5 +1,11 @@
 import { FormControl } from '@angular/forms';
-import { controlError, isoDate, maxTrimmedLength, notBlank } from './task-form.validators';
+import {
+  controlError,
+  isoDate,
+  maxTrimmedLength,
+  notBlank,
+  trimmedLength,
+} from './task-form.validators';
 
 describe('task form validators', () => {
   it('notBlank rejects whitespace-only text', () => {
@@ -11,6 +17,16 @@ describe('task form validators', () => {
     const max3 = maxTrimmedLength(3);
     expect(max3(new FormControl('  abc  '))).toBeNull();
     expect(max3(new FormControl('abcd'))).toEqual({
+      maxlength: { requiredLength: 3, actualLength: 4 },
+    });
+  });
+
+  it('counts Unicode code points, not UTF-16 units', () => {
+    const emoji = '\u{1F600}'; // one code point, two UTF-16 units
+    expect(emoji.length).toBe(2);
+    expect(trimmedLength(` ${emoji.repeat(3)} `)).toBe(3);
+    expect(maxTrimmedLength(3)(new FormControl(emoji.repeat(3)))).toBeNull();
+    expect(maxTrimmedLength(3)(new FormControl(emoji.repeat(4)))).toEqual({
       maxlength: { requiredLength: 3, actualLength: 4 },
     });
   });

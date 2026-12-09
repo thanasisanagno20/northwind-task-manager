@@ -137,7 +137,7 @@
           <mat-label>Add a comment</mat-label>
           <textarea matInput formControlName="body" rows="3" required></textarea>
           <mat-hint align="end">
-            {{ commentForm.controls.body.value.trim().length }} / {{ commentMax }}
+            {{ length(commentForm.controls.body.value) }} / {{ commentMax }}
           </mat-hint>
           <mat-error>{{ error(commentForm.controls.body, 'Comment') }}</mat-error>
         </mat-form-field>

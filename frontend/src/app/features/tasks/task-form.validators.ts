@@ -2,17 +2,25 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /*
  * Client-side mirrors of the backend rules (api-contract: POST /api/tasks), for fast feedback
- * only. Lengths are counted after trimming, as the backend does.
+ * only. Lengths are counted in code points after trimming, as the backend does.
  */
 
 /** Fails with `{ blank: true }` for strings that are empty after trimming. */
 export const notBlank: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   typeof control.value === 'string' && control.value.trim().length === 0 ? { blank: true } : null;
 
+/**
+ * Length of the trimmed text in Unicode code points, as the backend counts it: an emoji or other
+ * character outside the Basic Multilingual Plane counts once, not as two UTF-16 units.
+ */
+export function trimmedLength(value: string): number {
+  return [...value.trim()].length;
+}
+
 /** Fails with `{ maxlength: { requiredLength, actualLength } }` when the trimmed text is too long. */
 export function maxTrimmedLength(max: number): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
-    const length = typeof control.value === 'string' ? control.value.trim().length : 0;
+    const length = typeof control.value === 'string' ? trimmedLength(control.value) : 0;
     return length > max ? { maxlength: { requiredLength: max, actualLength: length } } : null;
   };
 }

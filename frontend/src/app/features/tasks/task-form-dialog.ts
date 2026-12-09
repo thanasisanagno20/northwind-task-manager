@@ -33,7 +33,13 @@ import {
 import { TaskApi } from '../../core/api/task-api';
 import { UserApi } from '../../core/api/user-api';
 import { PriorityLabelPipe } from '../../shared/pipes/labels.pipe';
-import { controlError, isoDate, maxTrimmedLength, notBlank } from './task-form.validators';
+import {
+  controlError,
+  isoDate,
+  maxTrimmedLength,
+  notBlank,
+  trimmedLength,
+} from './task-form.validators';
 
 /** Opens the dialog for a new task, or for editing the task with `taskId`. */
 export interface TaskFormDialogData {
@@ -126,6 +132,7 @@ export class TaskFormDialog implements OnInit {
   });
 
   protected readonly error = controlError;
+  protected readonly length = trimmedLength;
 
   ngOnInit(): void {
     this.loadAssignees();

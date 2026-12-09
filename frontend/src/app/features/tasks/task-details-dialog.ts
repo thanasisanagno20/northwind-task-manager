@@ -23,7 +23,7 @@ import { OverdueBadge, PriorityBadge } from '../../shared/badges/badges';
 import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
 import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
 import { StatusSelect } from './status-select';
-import { controlError, maxTrimmedLength, notBlank } from './task-form.validators';
+import { controlError, maxTrimmedLength, notBlank, trimmedLength } from './task-form.validators';
 
 export interface TaskDetailsDialogData {
   readonly taskId: number;
@@ -86,6 +86,7 @@ export class TaskDetailsDialog implements OnInit {
     }),
   });
   protected readonly error = controlError;
+  protected readonly length = trimmedLength;
 
   /** True once something the list shows (status) changed. */
   private changed = false;

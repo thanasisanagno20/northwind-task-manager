@@ -23,9 +23,7 @@
     <mat-form-field class="full">
       <mat-label>Title</mat-label>
       <input matInput formControlName="title" required cdkFocusInitial autocomplete="off" />
-      <mat-hint align="end"
-        >{{ form.controls.title.value.trim().length }} / {{ titleMax }}</mat-hint
-      >
+      <mat-hint align="end">{{ length(form.controls.title.value) }} / {{ titleMax }}</mat-hint>
       <mat-error>{{ error(form.controls.title, 'Title') }}</mat-error>
     </mat-form-field>
 
@@ -33,7 +31,7 @@
       <mat-label>Description</mat-label>
       <textarea matInput formControlName="description" rows="4"></textarea>
       <mat-hint align="end">
-        {{ form.controls.description.value.trim().length }} / {{ descriptionMax }}
+        {{ length(form.controls.description.value) }} / {{ descriptionMax }}
       </mat-hint>
       <mat-error>{{ error(form.controls.description, 'Description') }}</mat-error>
     </mat-form-field>
