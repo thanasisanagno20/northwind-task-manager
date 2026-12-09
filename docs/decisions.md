@@ -113,7 +113,7 @@ Original analysis:
 - **Alternatives:** angular-oauth2-oidc (named in the brief; fine but slower release cadence); keycloak-angular
   (couples the SPA to Keycloak, supports only the latest Angular major).
 
-## ADR-016 Angular UI toolkit — *Proposed*
+## ADR-016 Angular UI toolkit — *Accepted: Angular Material 22*
 - **Decision:** Angular Material (accessible dialogs, form fields, tables, keyboard support out of the box).
 - **Alternatives:** Plain SCSS (more custom accessibility work); Bootstrap (no Angular-native dialogs).
 

@@ -54,6 +54,8 @@ Current user from the token (and upserted into `app_user`). Roles: any authentic
 ### Check order (all endpoints)
 401 token → 403 role (enforced in the security filter chain, before body binding) → 400 body/params → 404 object →
 409 state/version. Ownership is checked before the status transition, so a 409 never describes a foreign task.
+On `PUT /api/tasks/{id}` the "valid assignee" rule (400) depends on the stored task, so it runs after the 404 lookup
+and before the version check (409); body validation still runs before the lookup.
 
 ### `GET /api/users/assignees`
 Users with realm role `assignee`, excluding the caller, sorted by full name. Roles: **assigner**.
@@ -139,13 +141,20 @@ Roles: assigner (any task), assignee (own task).
 | Status | `type` suffix | When |
 |---|---|---|
 | 400 | `validation-error` | Bean validation, malformed JSON, bad enum/uuid/date in body or query (field name filled in), invalid assignee |
-| 405/406/415 | `method-not-allowed` etc. | Spring MVC defaults, rendered as problem+json |
+| 405 / 406 / 415 | `method-not-allowed` / `not-acceptable` / `unsupported-media-type` | Spring MVC defaults, rendered as problem+json |
 | 401 | `unauthenticated` | Missing/invalid/expired token (body from the resource-server entry point) |
 | 403 | `forbidden` | Role not allowed for the operation |
 | 404 | `not-found` | Task missing or not visible to the caller |
 | 409 | `invalid-status-transition` / `concurrent-modification` | State machine / optimistic lock |
 | 503 | `keycloak-unavailable` | Admin API unreachable when listing assignees |
 | 500 | `internal-error` | Unexpected; generic message, details only in server logs |
+
+Extra problem properties:
+- `invalid-status-transition` also carries `currentStatus` and `allowedTransitions`, so the client can refresh its menu.
+- `internal-error` carries a `correlationId` that matches the server log line; nothing else about the failure is exposed.
+
+Unknown paths under `/api` return `not-found`. Text lengths (title, description, comment body) are counted in Unicode
+code points, the same way PostgreSQL `char_length` counts them.
 
 The `type` URIs are identifiers, not resolvable links (documented in `docs/api.md`).
 
