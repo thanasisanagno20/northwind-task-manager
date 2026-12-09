@@ -7,8 +7,11 @@ package com.northwind.taskmanager.task;
  */
 public final class TaskLimits {
 
+    // Maximum characters of a task title.
     public static final int TITLE_MAX = 200;
+    // Maximum characters of a task description.
     public static final int DESCRIPTION_MAX = 5000;
+    // Maximum characters of a comment.
     public static final int COMMENT_MAX = 2000;
 
     private TaskLimits() {

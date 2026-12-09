@@ -19,7 +19,10 @@ public class TaskAccess {
         this.taskRepository = taskRepository;
     }
 
+    // Returns the task only when it exists AND is visible to the caller; otherwise the same "not found" for both cases.
+    // This is what protects against "BOLA": guessing another user's task id reveals nothing.
     public Task require(long taskId, Caller caller) {
+        // One query: WHERE id = ? [AND assignee_id = caller] (the second part only for assignees).
         return taskRepository.findOne(TaskSpecifications.hasId(taskId).and(TaskSpecifications.visibleTo(caller)))
                 .orElseThrow(() -> new TaskNotFoundException(taskId));
     }

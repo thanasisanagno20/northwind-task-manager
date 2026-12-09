@@ -13,7 +13,9 @@ import java.time.ZoneId;
 @Component
 public class OverduePolicy {
 
+    // Injected so tests can freeze "now".
     private final Clock clock;
+    // The time zone in which "today" is judged (Europe/Athens by default).
     private final ZoneId businessZone;
 
     public OverduePolicy(Clock clock, BusinessTimeProperties properties) {
@@ -27,7 +29,9 @@ public class OverduePolicy {
      * previous day. A task due today is not overdue.
      */
     public boolean isOverdue(LocalDate dueDate, TaskStatus status) {
+        // Convert the current instant to a calendar date in the business time zone.
         LocalDate today = LocalDate.ofInstant(clock.instant(), businessZone);
+        // Finished tasks are never overdue; otherwise a due date strictly before today means late.
         return status != TaskStatus.DONE && dueDate.isBefore(today);
     }
 }

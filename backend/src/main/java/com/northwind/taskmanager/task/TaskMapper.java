@@ -11,27 +11,34 @@ import org.springframework.stereotype.Component;
 @Component
 class TaskMapper {
 
+    // Decides the "overdue" flag.
     private final OverduePolicy overduePolicy;
 
     TaskMapper(OverduePolicy overduePolicy) {
         this.overduePolicy = overduePolicy;
     }
 
+    // The short form used in lists (no description).
     TaskSummary toSummary(Task task, Role viewerRole) {
+        // The argument order must match the record's component order in TaskSummary.
         return new TaskSummary(
                 task.getId(),
                 task.getTitle(),
                 task.getStatus(),
                 task.getPriority(),
                 task.getDueDate(),
+                // Computed, never stored: it changes as time passes.
                 overduePolicy.isOverdue(task.getDueDate(), task.getStatus()),
                 UserRef.from(task.getAssignee()),
                 UserRef.from(task.getCreatedBy()),
                 task.getCreatedAt(),
+                // The client sends this back when changing the status from the row (optimistic locking).
                 task.getVersion(),
+                // Only the transitions THIS viewer may perform, so the UI offers exactly what the API accepts.
                 TaskStatus.allowedTransitions(task.getStatus(), viewerRole));
     }
 
+    // The full form used for a single task (adds description and updatedAt).
     TaskDetails toDetails(Task task, Role viewerRole) {
         return new TaskDetails(
                 task.getId(),
