@@ -4,8 +4,9 @@
 # first start of an empty data volume (postgres image entrypoint behaviour).
 set -eu
 
-: "${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD must be set}"
-: "${APP_DB_PASSWORD:?APP_DB_PASSWORD must be set}"
+# Passwords come from the generated secret files (see docker/secrets/init-secrets.sh), never from the repo.
+KEYCLOAK_DB_PASSWORD="$(cat /secrets/keycloak_db_password)"
+APP_DB_PASSWORD="$(cat /secrets/app_db_password)"
 
 psql -v ON_ERROR_STOP=1 \
   --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
