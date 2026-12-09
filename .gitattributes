@@ -1,0 +1,10 @@
+# Normalize line endings: shell scripts and container files must stay LF even on Windows checkouts,
+# otherwise scripts mounted into Linux containers fail with "bad interpreter" errors.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jar binary
