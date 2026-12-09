@@ -1,0 +1,137 @@
+import { DestroyRef, DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { OAuthService } from 'angular-oauth2-oidc';
+import { environment } from '../../../environments/environment';
+import { buildAuthConfig } from './auth.config';
+import { AuthStatus, Role, SessionUser } from './auth.models';
+import { decodeJwtPayload } from './jwt';
+
+/**
+ * Single entry point for authentication state, wrapping `angular-oauth2-oidc`.
+ *
+ * Why a wrapper: components and guards depend on a small signal-based API (`user`, `role`,
+ * `isAssigner`) instead of the library, so the library could be swapped (see ADR-015) and tests
+ * can replace this service with a plain stub.
+ *
+ * Role and name are read from the tokens only as UI hints; the backend decides what the caller
+ * may do on every request.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly oauth = inject(OAuthService);
+  private readonly document = inject(DOCUMENT);
+
+  /** Bumped whenever the library stores, refreshes or removes tokens, so computeds re-read them. */
+  private readonly tokenRevision = signal(0);
+  private readonly statusState = signal<AuthStatus>('initializing');
+
+  readonly status = this.statusState.asReadonly();
+
+  /** User derived from the current tokens, or `null` when signed out. */
+  private readonly tokenUser = computed<SessionUser | null>(() => {
+    this.tokenRevision();
+    if (!this.oauth.hasValidAccessToken()) {
+      return null;
+    }
+    const idClaims = (this.oauth.getIdentityClaims() ?? {}) as Record<string, unknown>;
+    const accessClaims = decodeJwtPayload(this.oauth.getAccessToken()) ?? {};
+    const username =
+      stringClaim(idClaims, 'preferred_username') ??
+      stringClaim(accessClaims, 'preferred_username') ??
+      '';
+    return {
+      username,
+      fullName: stringClaim(idClaims, 'name') ?? stringClaim(accessClaims, 'name') ?? username,
+      role: roleFromClaims(accessClaims),
+    };
+  });
+
+  readonly user = computed<SessionUser | null>(() => this.tokenUser());
+  readonly role = computed<Role | null>(() => this.user()?.role ?? null);
+  readonly isAssigner = computed(() => this.role() === 'ASSIGNER');
+
+  constructor() {
+    this.oauth.events
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this.tokenRevision.update((n) => n + 1));
+  }
+
+  /**
+   * Runs once at start-up (app initializer): loads the discovery document, completes a pending
+   * login if the URL carries `code`/`state`, and schedules refresh-token renewal.
+   * Never rejects, so the app can still render a message when Keycloak is down.
+   */
+  async init(): Promise<void> {
+    this.oauth.configure(buildAuthConfig(environment.auth, this.document.location.origin));
+    try {
+      await this.oauth.loadDiscoveryDocument();
+    } catch {
+      this.statusState.set('unavailable');
+      return;
+    }
+    try {
+      await this.oauth.tryLoginCodeFlow();
+    } catch {
+      // Invalid or replayed callback (e.g. stale `state`): ignore it; the guard starts a fresh login.
+    }
+    this.oauth.setupAutomaticSilentRefresh();
+    this.tokenRevision.update((n) => n + 1);
+    this.statusState.set('ready');
+  }
+
+  hasValidAccessToken(): boolean {
+    return this.oauth.hasValidAccessToken();
+  }
+
+  /**
+   * Resolves `true` if the user has a usable access token, renewing an expired one with the
+   * refresh token first (e.g. after the tab slept), so a reload does not force a new login.
+   */
+  async ensureAuthenticated(): Promise<boolean> {
+    if (this.oauth.hasValidAccessToken()) {
+      return true;
+    }
+    if (this.oauth.getRefreshToken()) {
+      try {
+        await this.oauth.refreshToken();
+        return this.oauth.hasValidAccessToken();
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /** Redirects the browser to the Keycloak login page (Authorization Code + PKCE). */
+  login(): void {
+    this.oauth.initCodeFlow();
+  }
+
+  /** Clears local tokens and ends the Keycloak session (end-session with `id_token_hint`). */
+  logout(): void {
+    this.oauth.logOut();
+  }
+
+  /** Current access token for the `/api` interceptor, or `null`. */
+  accessToken(): string | null {
+    return this.oauth.hasValidAccessToken() ? this.oauth.getAccessToken() : null;
+  }
+}
+
+function stringClaim(claims: Record<string, unknown>, name: string): string | null {
+  const value = claims[name];
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+/** Maps Keycloak realm roles (`realm_access.roles`) to the application role. */
+export function roleFromClaims(claims: Record<string, unknown>): Role | null {
+  const realmAccess = claims['realm_access'] as { roles?: unknown } | undefined;
+  const roles = Array.isArray(realmAccess?.roles) ? realmAccess.roles : [];
+  if (roles.includes('assigner')) {
+    return 'ASSIGNER';
+  }
+  if (roles.includes('assignee')) {
+    return 'ASSIGNEE';
+  }
+  return null;
+}
