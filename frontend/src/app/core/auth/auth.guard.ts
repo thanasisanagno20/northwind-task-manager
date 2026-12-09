@@ -1,4 +1,5 @@
 import { inject } from '@angular/core';
+// The type of a route guard written as a function.
 import { CanActivateFn } from '@angular/router';
 import { AuthService } from './auth.service';
 
@@ -9,12 +10,15 @@ import { AuthService } from './auth.service';
  */
 export const authGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
+  // Keycloak cannot be reached: do not redirect (that would loop), just refuse; the App shell shows a message.
   if (auth.status() === 'unavailable') {
     return false;
   }
+  // Logged in, or a renewal with the refresh token worked: allow the page.
   if (await auth.ensureAuthenticated()) {
     return true;
   }
+  // Not logged in: send the browser to Keycloak and block this navigation.
   auth.login();
   return false;
 };

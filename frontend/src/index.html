@@ -1,13 +1,21 @@
 <!doctype html>
+<!-- Declares HTML5; lang="en" helps screen readers pick the right pronunciation. -->
 <html lang="en">
   <head>
+    <!-- Text encoding of the page. -->
     <meta charset="utf-8" />
+    <!-- Shown in the browser tab (the router replaces it per page). -->
     <title>Northwind Task Manager</title>
+    <!-- Base for relative URLs; the Angular router needs it. -->
     <base href="/" />
+    <!-- Makes the page scale to the device width on phones. -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
   </head>
   <body>
+    <!-- The whole app is rendered inside this element. ngCspNonce="CSP_NONCE" is a placeholder that nginx replaces
+         with a fresh random value on every response, so the browser's Content-Security-Policy can allow
+         Angular's own style tags without allowing arbitrary inline styles. -->
     <app-root ngCspNonce="CSP_NONCE"></app-root>
   </body>
 </html>
