@@ -1,0 +1,12 @@
+import { Pipe, PipeTransform } from '@angular/core';
+import { Role } from '../../core/auth/auth.models';
+
+const LABELS: Record<Role, string> = { ASSIGNER: 'Assigner', ASSIGNEE: 'Assignee' };
+
+/** Human-readable role name; `null` (no application role) renders as "No role". */
+@Pipe({ name: 'roleLabel' })
+export class RoleLabelPipe implements PipeTransform {
+  transform(role: Role | null | undefined): string {
+    return role ? LABELS[role] : 'No role';
+  }
+}

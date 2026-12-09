@@ -1,0 +1,62 @@
+import { signal } from '@angular/core';
+import { TaskDetails, TaskSummary, UserRef } from '../app/core/api/models';
+import { Role, SessionUser } from '../app/core/auth/auth.models';
+
+export const ALICE: UserRef = {
+  id: 'a11ce000-0000-4000-8000-000000000001',
+  username: 'alice',
+  fullName: 'Alice Anderson',
+};
+export const BOB: UserRef = {
+  id: 'b0b00000-0000-4000-8000-000000000002',
+  username: 'bob',
+  fullName: 'Bob Brown',
+};
+export const CAROL: UserRef = {
+  id: 'ca201000-0000-4000-8000-000000000003',
+  username: 'carol',
+  fullName: 'Carol Clark',
+};
+
+export function aTask(overrides: Partial<TaskSummary> = {}): TaskSummary {
+  return {
+    id: 1,
+    title: 'Prepare sprint review deck',
+    status: 'TODO',
+    priority: 'MEDIUM',
+    dueDate: '2026-12-20',
+    overdue: false,
+    assignee: BOB,
+    createdBy: ALICE,
+    createdAt: '2026-12-09T10:15:00Z',
+    allowedTransitions: ['IN_PROGRESS'],
+    ...overrides,
+  };
+}
+
+export function aTaskDetails(overrides: Partial<TaskDetails> = {}): TaskDetails {
+  return {
+    ...aTask(),
+    description: 'Slides for Friday.',
+    updatedAt: '2026-12-09T10:15:00Z',
+    version: 3,
+    ...overrides,
+  };
+}
+
+/** Minimal `AuthService` stand-in whose role can be switched per test. */
+export function fakeAuth(role: Role | null = 'ASSIGNER') {
+  const user = signal<SessionUser | null>(
+    role === 'ASSIGNEE'
+      ? { username: 'bob', fullName: 'Bob Brown', role }
+      : { username: 'alice', fullName: 'Alice Anderson', role },
+  );
+  return {
+    user,
+    role: () => user()?.role ?? null,
+    isAssigner: () => user()?.role === 'ASSIGNER',
+    loadCurrentUser: vi.fn(),
+    login: vi.fn(),
+    logout: vi.fn(),
+  };
+}
