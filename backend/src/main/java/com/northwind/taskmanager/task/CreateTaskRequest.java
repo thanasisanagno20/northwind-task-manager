@@ -1,9 +1,9 @@
 package com.northwind.taskmanager.task;
 
 import com.northwind.taskmanager.common.validation.FourDigitYear;
+import com.northwind.taskmanager.common.validation.MaxCodePoints;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -14,8 +14,8 @@ import java.util.UUID;
  * be recorded; it simply shows as overdue.
  */
 public record CreateTaskRequest(
-        @NotBlank @Size(max = 200) String title,
-        @Size(max = 5000) String description,
+        @NotBlank @MaxCodePoints(200) String title,
+        @MaxCodePoints(5000) String description,
         @NotNull Priority priority,
         @NotNull @FourDigitYear LocalDate dueDate,
         @NotNull UUID assigneeId) {

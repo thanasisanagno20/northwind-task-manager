@@ -67,6 +67,18 @@ class TaskRequestValidationTest {
     }
 
     @Test
+    @DisplayName("NFR-12: limits count characters (code points), so an emoji counts once, as in char_length")
+    void lengthCountsCodePoints() {
+        String emoji = "🚀";
+
+        assertThat(violations(create(emoji.repeat(200), emoji.repeat(5000), DUE))).isEmpty();
+        assertThat(violations(create(emoji.repeat(201), null, DUE)))
+                .containsExactly(entry("title", "must be at most 200 characters"));
+        assertThat(violations(create("Title", emoji.repeat(5001), DUE)))
+                .containsExactly(entry("description", "must be at most 5000 characters"));
+    }
+
+    @Test
     @DisplayName("NFR-12: a blank description becomes null; the limit is 5000 characters")
     void descriptionRules() {
         assertThat(create("Title", "  \n ", DUE).description()).isNull();
