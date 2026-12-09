@@ -1,16 +1,21 @@
 package com.northwind.taskmanager.user;
 
 import com.northwind.taskmanager.security.Caller;
+// Maps an HTTP GET request to a method.
 import org.springframework.web.bind.annotation.GetMapping;
+// Sets a common URL prefix for all methods of the class.
 import org.springframework.web.bind.annotation.RequestMapping;
+// Marks a controller whose return values are written as JSON in the response body.
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// All endpoints here live under /api.
 @RestController
 @RequestMapping("/api")
 class UserController {
 
+    // Source of the list of users a task may be assigned to.
     private final AssigneeDirectory assigneeDirectory;
 
     UserController(AssigneeDirectory assigneeDirectory) {
@@ -18,11 +23,13 @@ class UserController {
     }
 
     /** The caller as described by the token; the row in {@code app_user} was already refreshed by the filter. */
+    // GET /api/me ("Caller caller" is filled in by CallerArgumentResolver from the token).
     @GetMapping("/me")
     CurrentUser me(Caller caller) {
         return CurrentUser.from(caller);
     }
 
+    // GET /api/users/assignees: only assigners may call it (enforced in SecurityConfig).
     @GetMapping("/users/assignees")
     List<UserRef> assignees(Caller caller) {
         return assigneeDirectory.assigneesFor(caller);

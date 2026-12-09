@@ -2,6 +2,7 @@ package com.northwind.taskmanager.user;
 
 import com.northwind.taskmanager.common.error.InvalidFieldException;
 import com.northwind.taskmanager.security.Caller;
+// Lets us put an access rule directly on a method ("only ASSIGNER may call this").
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -23,17 +24,23 @@ import java.util.UUID;
 @Service
 public class AssigneeDirectory {
 
+    // Name of the request field that errors are reported against (shown next to the form field in the UI).
     private static final String ASSIGNEE_FIELD = "assigneeId";
 
+    // Sort by display name ignoring upper/lower case; ties are broken by username so the order is always stable.
     private static final Comparator<KeycloakUser> BY_FULL_NAME =
             Comparator.comparing(KeycloakUser::fullName, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(KeycloakUser::username);
 
+    // Talks to Keycloak's Admin API.
     private final KeycloakAdminClient keycloakAdminClient;
+    // Used to store the fetched users locally.
     private final UserService userService;
     private final Clock clock;
+    // How long a fetched list is reused (from configuration).
     private final Duration cacheTtl;
     /** Replaced as a whole, never mutated, so readers need no lock. */
+    // volatile: a new value written by one thread is immediately visible to all other threads.
     private volatile Snapshot snapshot;
 
     public AssigneeDirectory(KeycloakAdminClient keycloakAdminClient, UserService userService, Clock clock,
@@ -48,11 +55,15 @@ public class AssigneeDirectory {
      * Assignees the caller may pick, sorted by full name. The caller is excluded because nobody may assign a task to
      * themselves, even a user who holds both roles.
      */
+    // Second line of defence: the URL rule in SecurityConfig already requires the assigner role.
     @PreAuthorize("hasRole('ASSIGNER')")
     public List<UserRef> assigneesFor(Caller caller) {
         return currentAssignees().stream()
+                // Remove the caller from the choices.
                 .filter(user -> !user.id().equals(caller.id()))
+                // Alphabetical order for the dropdown.
                 .sorted(BY_FULL_NAME)
+                // Convert to the small response type.
                 .map(UserRef::from)
                 .toList();
     }
@@ -65,9 +76,11 @@ public class AssigneeDirectory {
      * so a task may reference it. Call this outside a database transaction: it may wait on the Admin API.
      */
     public void requireAssignable(UUID assigneeId, Caller caller) {
+        // Product rule: nobody assigns a task to themselves.
         if (assigneeId.equals(caller.id())) {
             throw new InvalidFieldException(ASSIGNEE_FIELD, "cannot assign a task to yourself");
         }
+        // The id must belong to someone in the current list of assignees.
         boolean isAssignee = currentAssignees().stream().anyMatch(user -> user.id().equals(assigneeId));
         if (!isAssignee) {
             throw new InvalidFieldException(ASSIGNEE_FIELD, "must be a user with the assignee role");
@@ -84,16 +97,22 @@ public class AssigneeDirectory {
      */
     private List<KeycloakUser> currentAssignees() {
         Instant now = clock.instant();
+        // Read the field once into a local variable so a concurrent replacement cannot change it under our feet.
         Snapshot current = snapshot;
+        // Cache hit: the snapshot exists and is younger than the TTL.
         if (current != null && now.isBefore(current.fetchedAt().plus(cacheTtl))) {
             return current.assignees();
         }
+        // Cache miss: ask Keycloak (this may throw KeycloakUnavailableException, which becomes HTTP 503).
         List<KeycloakUser> assignees = keycloakAdminClient.fetchAssignees();
+        // Store the users in our database first, so tasks can point at them with a foreign key.
         userService.recordDirectoryUsers(assignees);
+        // Publish the new snapshot; List.copyOf makes it immutable so readers cannot change it.
         snapshot = new Snapshot(List.copyOf(assignees), now);
         return assignees;
     }
 
+    // The cached value: the list and the moment it was fetched.
     private record Snapshot(List<KeycloakUser> assignees, Instant fetchedAt) {
     }
 }
