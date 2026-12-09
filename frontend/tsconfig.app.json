@@ -3,8 +3,10 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    /* No global test types in the application code. */
     "types": []
   },
+  /* Application sources only; tests and test helpers are excluded. */
   "include": [
     "src/**/*.ts"
   ],

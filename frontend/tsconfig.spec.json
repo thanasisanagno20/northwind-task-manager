@@ -3,10 +3,12 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    /* Makes describe/it/expect/vi available without imports. */
     "types": [
       "vitest/globals"
     ]
   },
+  /* Type declarations, test files and test helpers. */
   "include": [
     "src/**/*.d.ts",
     "src/**/*.spec.ts",

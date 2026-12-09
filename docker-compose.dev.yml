@@ -1,7 +1,10 @@
 # Optional override for development: publishes PostgreSQL on localhost so a database tool or a backend
 # started with ./mvnw spring-boot:run can reach it.
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# (An override file is merged over docker-compose.yml: only the differences are written here.)
 services:
   postgres:
     ports:
+      # 127.0.0.1: reachable only from this computer. The host port can be changed with POSTGRES_HOST_PORT
+      # (default 5432); 5432 on the right is the port inside the container.
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"

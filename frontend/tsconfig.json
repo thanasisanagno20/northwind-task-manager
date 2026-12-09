@@ -3,24 +3,31 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    /* strict turns on all of TypeScript's safety checks (no implicit any, null checks, ...). */
     "strict": true,
+    /* Extra strictness: overriding a method must say "override"; index-signature properties need [] access;
+       every code path must return; no accidental switch fall-through. */
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
+    /* Do not re-check the type files of libraries (faster builds). */
     "skipLibCheck": true,
     "isolatedModules": true,
     "experimentalDecorators": true,
     "importHelpers": true,
+    /* Emit modern JavaScript (the browsers we support understand ES2022). */
     "target": "ES2022",
     "module": "preserve"
   },
+  /* Settings of the Angular compiler. strictTemplates type-checks the HTML templates as carefully as TypeScript. */
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "strictTemplates": true
   },
+  /* This file only holds shared settings; the app and the tests have their own tsconfig files (below). */
   "files": [],
   "references": [
     {
