@@ -30,6 +30,7 @@ import {
   problemMessage,
   toProblem,
 } from '../../core/api/problem-details';
+import { TASK_LIMITS } from '../../core/api/task-limits';
 import { TaskApi } from '../../core/api/task-api';
 import { UserApi } from '../../core/api/user-api';
 import { PriorityLabelPipe } from '../../shared/pipes/labels.pipe';
@@ -45,9 +46,6 @@ import {
 export interface TaskFormDialogData {
   readonly taskId?: number;
 }
-
-export const TITLE_MAX = 200;
-export const DESCRIPTION_MAX = 5000;
 
 /**
  * Create / edit task dialog (FR-20, FR-22). Loads the assignee list (and, when editing, the
@@ -80,8 +78,8 @@ export class TaskFormDialog implements OnInit {
 
   protected readonly isEdit = this.data.taskId !== undefined;
   protected readonly priorities: readonly Priority[] = PRIORITIES;
-  protected readonly titleMax = TITLE_MAX;
-  protected readonly descriptionMax = DESCRIPTION_MAX;
+  protected readonly titleMax = TASK_LIMITS.titleMax;
+  protected readonly descriptionMax = TASK_LIMITS.descriptionMax;
 
   protected readonly assignees = signal<readonly UserRef[]>([]);
   protected readonly assigneesUnavailable = signal(false);
@@ -117,11 +115,11 @@ export class TaskFormDialog implements OnInit {
   protected readonly form = new FormGroup({
     title: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, notBlank, maxTrimmedLength(TITLE_MAX)],
+      validators: [Validators.required, notBlank, maxTrimmedLength(TASK_LIMITS.titleMax)],
     }),
     description: new FormControl('', {
       nonNullable: true,
-      validators: [maxTrimmedLength(DESCRIPTION_MAX)],
+      validators: [maxTrimmedLength(TASK_LIMITS.descriptionMax)],
     }),
     priority: new FormControl<Priority>('MEDIUM', {
       nonNullable: true,

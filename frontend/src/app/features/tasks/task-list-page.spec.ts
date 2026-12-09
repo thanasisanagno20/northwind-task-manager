@@ -204,9 +204,9 @@ describe('TaskListPage', () => {
     it('patches the status and reloads the list', async () => {
       await renderWith('ASSIGNEE');
 
-      table().statusChange.emit({ task: aTask({ id: 4 }), status: 'IN_PROGRESS' });
+      table().statusChange.emit({ task: aTask({ id: 4, version: 3 }), status: 'IN_PROGRESS' });
       const patch = controller.expectOne({ method: 'PATCH', url: '/api/tasks/4/status' });
-      expect(patch.request.body).toEqual({ status: 'IN_PROGRESS' });
+      expect(patch.request.body).toEqual({ status: 'IN_PROGRESS', version: 3 });
       patch.flush(aTaskDetails({ id: 4, status: 'IN_PROGRESS' }));
 
       controller.expectOne('/api/tasks').flush([aTask({ id: 4, status: 'IN_PROGRESS' })]);
@@ -229,6 +229,27 @@ describe('TaskListPage', () => {
         'Cannot change status from TODO to DONE. Allowed: IN_PROGRESS.',
       );
       controller.expectOne('/api/tasks').flush([aTask({ id: 4 })]);
+    });
+
+    it('explains a stale version with a clear message and reloads the list', async () => {
+      await renderWith('ASSIGNER');
+
+      table().statusChange.emit({ task: aTask({ id: 4, version: 1 }), status: 'DONE' });
+      const patch = controller.expectOne('/api/tasks/4/status');
+      expect(patch.request.body).toEqual({ status: 'DONE', version: 1 });
+      patch.flush(
+        {
+          type: 'https://northwind.example/problems/concurrent-modification',
+          status: 409,
+          detail: 'Task 4 was modified by someone else. Reload it and try again.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      expect(notifier.error).toHaveBeenCalledWith(
+        'Someone else changed this task. The list was reloaded.',
+      );
+      controller.expectOne('/api/tasks').flush([aTask({ id: 4, status: 'IN_PROGRESS' })]);
     });
 
     it('deletes only after confirmation', async () => {

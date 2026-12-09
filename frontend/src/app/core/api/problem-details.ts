@@ -29,6 +29,9 @@ export type ProblemKind =
   | 'keycloak-unavailable'
   | 'internal-error';
 
+/** Shown when a status change used a version that someone else has already moved on from. */
+export const STATUS_CONFLICT_MESSAGE = 'Someone else changed this task. The list was reloaded.';
+
 const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
 
 /**

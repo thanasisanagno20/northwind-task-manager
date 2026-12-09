@@ -1,7 +1,12 @@
 package com.northwind.taskmanager.user;
 
 import com.northwind.taskmanager.support.MutableClock;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeEach;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -31,7 +36,7 @@ class KeycloakAdminClientTest {
 
     private static final String BASE = "http://keycloak.test";
     private static final String TOKEN_URL = BASE + "/realms/northwind/protocol/openid-connect/token";
-    private static final String USERS_URL = BASE + "/admin/realms/northwind/users?briefRepresentation=true&max=200";
+    private static final String USERS_URL = BASE + "/admin/realms/northwind/users?briefRepresentation=true&first=0&max=100";
     private static final String BOB_ID = "b0b00000-0000-4000-8000-000000000002";
     private static final String ALICE_ID = "a11ce000-0000-4000-8000-000000000001";
     private static final String GHOST_ID = "90570000-0000-4000-8000-000000000009";
@@ -44,9 +49,110 @@ class KeycloakAdminClientTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
+        client = clientWith(builder, 100, 1000);
+    }
+
+    private KeycloakAdminClient clientWith(RestClient.Builder builder, int pageSize, int maxUsers) {
         KeycloakAdminProperties properties = new KeycloakAdminProperties(
-                BASE, "northwind", "task-manager-backend", "test-secret", Duration.ofSeconds(60));
-        client = new KeycloakAdminClient(builder, properties, clock);
+                BASE, "northwind", "task-manager-backend", "test-secret", Duration.ofSeconds(60), pageSize, maxUsers);
+        return new KeycloakAdminClient(builder, properties, clock);
+    }
+
+    private KeycloakAdminClient pagedClient(int pageSize, int maxUsers) {
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        return clientWith(builder, pageSize, maxUsers);
+    }
+
+    private static String pageUrl(int first, int max) {
+        return BASE + "/admin/realms/northwind/users?briefRepresentation=true&first=" + first + "&max=" + max;
+    }
+
+    private static String userJson(int n) {
+        return "{\"id\":\"%s\",\"username\":\"user%d\",\"enabled\":true}".formatted(new UUID(0, n), n);
+    }
+
+    private void expectPage(int first, int max, int... userNumbers) {
+        String body = java.util.Arrays.stream(userNumbers).mapToObj(KeycloakAdminClientTest::userJson)
+                .collect(java.util.stream.Collectors.joining(",", "[", "]"));
+        server.expect(requestTo(pageUrl(first, max))).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+    }
+
+    private void expectAssigneeRole(int userNumber) {
+        server.expect(requestTo(BASE + "/admin/realms/northwind/users/" + new UUID(0, userNumber)
+                        + "/role-mappings/realm"))
+                .andRespond(withSuccess("[{\"name\":\"assignee\"}]", MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    @DisplayName("Every page is read until one comes back shorter than the page size")
+    void readsAllPages() {
+        client = pagedClient(2, 1000);
+        expectToken("token-1", 300);
+        expectPage(0, 2, 1, 2);
+        expectPage(2, 2, 3);
+        for (int n = 1; n <= 3; n++) {
+            expectAssigneeRole(n);
+        }
+
+        assertThat(client.fetchAssignees()).extracting(KeycloakUser::username)
+                .containsExactly("user1", "user2", "user3");
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("A user count that is an exact multiple of the page size ends with an empty page")
+    void exactMultipleEndsWithEmptyPage() {
+        client = pagedClient(2, 1000);
+        expectToken("token-1", 300);
+        expectPage(0, 2, 1, 2);
+        expectPage(2, 2, 3, 4);
+        expectPage(4, 2);
+        for (int n = 1; n <= 4; n++) {
+            expectAssigneeRole(n);
+        }
+
+        assertThat(client.fetchAssignees()).hasSize(4);
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("The safety ceiling truncates the list and logs a warning")
+    void ceilingTruncatesAndWarns() {
+        Logger logger = (Logger) LoggerFactory.getLogger(KeycloakAdminClient.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            client = pagedClient(2, 3);
+            expectToken("token-1", 300);
+            expectPage(0, 2, 1, 2);
+            expectPage(2, 2, 3, 4);
+            for (int n = 1; n <= 3; n++) {
+                expectAssigneeRole(n);
+            }
+
+            assertThat(client.fetchAssignees()).extracting(KeycloakUser::username)
+                    .containsExactly("user1", "user2", "user3");
+            server.verify();
+            assertThat(appender.list).anySatisfy(event -> {
+                assertThat(event.getLevel()).isEqualTo(Level.WARN);
+                assertThat(event.getFormattedMessage()).contains("safety ceiling of 3");
+            });
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
+
+    @Test
+    @DisplayName("A Keycloak error on a later page is still reported as unavailable")
+    void laterPageFailureIsReportedAsUnavailable() {
+        client = pagedClient(2, 1000);
+        expectToken("token-1", 300);
+        expectPage(0, 2, 1, 2);
+        server.expect(requestTo(pageUrl(2, 2))).andRespond(withServerError());
+
+        assertThatThrownBy(() -> client.fetchAssignees()).isInstanceOf(KeycloakUnavailableException.class);
     }
 
     @Test

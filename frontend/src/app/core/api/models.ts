@@ -37,6 +37,8 @@ export interface TaskSummary {
   readonly assignee: UserRef;
   readonly createdBy: UserRef;
   readonly createdAt: string;
+  /** Optimistic-locking version; sent back on `PUT` and on `PATCH .../status`. */
+  readonly version: number;
   /** Status targets the caller may choose next (FR-42). */
   readonly allowedTransitions: readonly TaskStatus[];
 }
@@ -45,8 +47,6 @@ export interface TaskSummary {
 export interface TaskDetails extends TaskSummary {
   readonly description: string | null;
   readonly updatedAt: string;
-  /** Optimistic-locking version; sent back on `PUT`. */
-  readonly version: number;
 }
 
 export interface StatusHistoryEntry {

@@ -128,12 +128,14 @@ public class TaskService {
     /**
      * Changes the status of a task (FR-26, FR-32). Ownership is checked before the transition, so an assignee aiming
      * at a foreign task gets 404 and never learns that task's status from a 409 (check order in architecture.md §6).
-     * The version is bumped, so an edit form opened before the change gets 409 on save.
+     * The client's version is compared next, so a change made from a stale screen gets 409 instead of silently
+     * overwriting a newer one (ADR-009); only then is the transition checked. The version is bumped on success, so an
+     * edit form opened before the change gets 409 on save.
      */
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
     @Transactional
     public TaskDetails changeStatus(long taskId, ChangeStatusRequest request, Caller caller) {
-        Task task = findAccessible(taskId, caller);
+        Task task = findCurrentVersion(taskId, request.version(), caller);
         TaskStatus from = task.getStatus();
         Instant now = now();
         task.changeStatus(request.status(), caller.role(), now);

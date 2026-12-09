@@ -28,6 +28,7 @@ class TaskMapper {
                 UserRef.from(task.getAssignee()),
                 UserRef.from(task.getCreatedBy()),
                 task.getCreatedAt(),
+                task.getVersion(),
                 TaskStatus.allowedTransitions(task.getStatus(), viewerRole));
     }
 

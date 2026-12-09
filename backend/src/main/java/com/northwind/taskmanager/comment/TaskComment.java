@@ -1,6 +1,7 @@
 package com.northwind.taskmanager.comment;
 
 import com.northwind.taskmanager.task.Task;
+import com.northwind.taskmanager.task.TaskLimits;
 import com.northwind.taskmanager.user.AppUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -31,7 +32,7 @@ public class TaskComment {
     @JoinColumn(name = "author_id", nullable = false, updatable = false)
     private AppUser author;
 
-    @Column(nullable = false, length = 2000, updatable = false)
+    @Column(nullable = false, length = TaskLimits.COMMENT_MAX, updatable = false)
     private String body;
 
     @Column(name = "created_at", nullable = false, updatable = false)

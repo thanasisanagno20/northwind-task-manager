@@ -14,8 +14,8 @@ import java.util.UUID;
  * be recorded; it simply shows as overdue.
  */
 public record CreateTaskRequest(
-        @NotBlank @MaxCodePoints(200) String title,
-        @MaxCodePoints(5000) String description,
+        @NotBlank @MaxCodePoints(TaskLimits.TITLE_MAX) String title,
+        @MaxCodePoints(TaskLimits.DESCRIPTION_MAX) String description,
         @NotNull Priority priority,
         @NotNull @FourDigitYear LocalDate dueDate,
         @NotNull UUID assigneeId) {

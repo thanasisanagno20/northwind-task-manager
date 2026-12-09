@@ -29,6 +29,7 @@ export function aTask(overrides: Partial<TaskSummary> = {}): TaskSummary {
     assignee: BOB,
     createdBy: ALICE,
     createdAt: '2026-12-09T10:15:00Z',
+    version: 3,
     allowedTransitions: ['IN_PROGRESS'],
     ...overrides,
   };
@@ -39,7 +40,6 @@ export function aTaskDetails(overrides: Partial<TaskDetails> = {}): TaskDetails 
     ...aTask(),
     description: 'Slides for Friday.',
     updatedAt: '2026-12-09T10:15:00Z',
-    version: 3,
     ...overrides,
   };
 }

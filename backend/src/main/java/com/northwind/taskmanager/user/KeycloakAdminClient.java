@@ -2,6 +2,8 @@ package com.northwind.taskmanager.user;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -12,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -29,9 +32,9 @@ import java.util.stream.Stream;
 @Component
 public class KeycloakAdminClient {
 
+    private static final Logger log = LoggerFactory.getLogger(KeycloakAdminClient.class);
+
     static final String ASSIGNEE_REALM_ROLE = "assignee";
-    /** The Admin API pages results (default 100); one explicit page is ample for a team of about 15. */
-    static final int MAX_USERS = 200;
     /** Renew the service-account token a little before it expires so it never dies mid-request. */
     private static final Duration TOKEN_RENEWAL_MARGIN = Duration.ofSeconds(30);
 
@@ -55,13 +58,7 @@ public class KeycloakAdminClient {
     public List<KeycloakUser> fetchAssignees() {
         try {
             String token = accessToken();
-            UserRepresentation[] users = restClient.get()
-                    .uri("/admin/realms/{realm}/users?briefRepresentation=true&max={max}",
-                            properties.realm(), MAX_USERS)
-                    .headers(headers -> headers.setBearerAuth(token))
-                    .retrieve()
-                    .body(UserRepresentation[].class);
-            return streamOf(users)
+            return listUsers(token).stream()
                     .filter(UserRepresentation::enabled)
                     .filter(user -> hasAssigneeRole(user.id(), token))
                     .map(UserRepresentation::toKeycloakUser)
@@ -70,6 +67,37 @@ public class KeycloakAdminClient {
             // A rejected token (e.g. after a Keycloak restart) must not be reused until its nominal expiry.
             invalidateToken();
             throw new KeycloakUnavailableException("Keycloak Admin API call failed", e);
+        }
+    }
+
+    /**
+     * Reads the realm's users page by page ({@code first}/{@code max}) until a page comes back shorter than the page
+     * size, so a realm larger than one page is no longer silently cut off. {@code app.keycloak.max-users} is a hard
+     * ceiling against a runaway realm; hitting it is logged because assignees beyond it would be invisible.
+     */
+    private List<UserRepresentation> listUsers(String token) {
+        int pageSize = properties.pageSize();
+        int ceiling = properties.maxUsers();
+        List<UserRepresentation> users = new ArrayList<>();
+        int first = 0;
+        while (true) {
+            UserRepresentation[] page = restClient.get()
+                    .uri("/admin/realms/{realm}/users?briefRepresentation=true&first={first}&max={max}",
+                            properties.realm(), first, pageSize)
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .retrieve()
+                    .body(UserRepresentation[].class);
+            int received = page == null ? 0 : page.length;
+            streamOf(page).forEach(users::add);
+            if (received < pageSize) {
+                return users;
+            }
+            first += received;
+            if (first >= ceiling) {
+                log.warn("Keycloak user listing reached the safety ceiling of {} users (app.keycloak.max-users); "
+                        + "further users, and their assignee eligibility, are ignored", ceiling);
+                return users.size() > ceiling ? new ArrayList<>(users.subList(0, ceiling)) : users;
+            }
         }
     }
 

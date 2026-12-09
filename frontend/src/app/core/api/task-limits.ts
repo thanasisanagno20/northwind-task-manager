@@ -1,0 +1,9 @@
+/**
+ * Text length limits, in characters after trimming. They mirror the backend's `TaskLimits` (Java) and the
+ * database column lengths; `TextLimitsContractTest` keeps those two in sync, so change all three together.
+ */
+export const TASK_LIMITS = {
+  titleMax: 200,
+  descriptionMax: 5000,
+  commentMax: 2000,
+} as const;

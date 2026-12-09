@@ -105,6 +105,60 @@ class StatusChangeIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("ADR-009: a stale version on a status change is a 409 that changes nothing and writes no history")
+    void staleVersionIsRejected() throws Exception {
+        long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
+        changeStatus(TestUser.ALICE, id, "IN_PROGRESS").andExpect(status().isOk());
+        long historyRows = jdbc.queryForObject("select count(*) from task_status_history", Long.class);
+
+        changeStatus(TestUser.ALICE, id, "BLOCKED", 0)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("https://northwind.example/problems/concurrent-modification"));
+
+        assertThat(fixtures.statusOf(id)).isEqualTo(TaskStatus.IN_PROGRESS);
+        assertThat(fixtures.versionOf(id)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from task_status_history", Long.class))
+                .isEqualTo(historyRows);
+    }
+
+    @Test
+    @DisplayName("ADR-009: the current version is accepted and the response carries the incremented one")
+    void currentVersionIsAccepted() throws Exception {
+        long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
+
+        changeStatus(TestUser.BOB, id, "IN_PROGRESS", 0)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+        changeStatus(TestUser.BOB, id, "DONE", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+    }
+
+    @Test
+    @DisplayName("Check order: a foreign task is 404 and a stale version 409 before the transition check")
+    void versionPrecedesTransitionButFollowsOwnership() throws Exception {
+        long carolsTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.TODO);
+        long bobsTask = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
+
+        changeStatus(TestUser.BOB, carolsTask, "IN_PROGRESS", 99).andExpect(status().isNotFound());
+        changeStatus(TestUser.BOB, bobsTask, "DONE", 99)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("https://northwind.example/problems/concurrent-modification"));
+    }
+
+    @Test
+    @DisplayName("NFR-12: a missing version is a 400 on the version field")
+    void missingVersionIsRejected() throws Exception {
+        long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
+
+        mockMvc.perform(patch("/api/tasks/{id}/status", id).with(TestUser.BOB.token())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("version"));
+        assertThat(fixtures.statusOf(id)).isEqualTo(TaskStatus.TODO);
+    }
+
+    @Test
     @DisplayName("ADR-009: a status change bumps the version, so an edit form opened before it gets 409")
     void statusChangeInvalidatesOpenEditForm() throws Exception {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
@@ -122,6 +176,18 @@ class StatusChangeIntegrationTest extends AbstractIntegrationTest {
     private ResultActions changeStatus(TestUser caller, long taskId, String status) throws Exception {
         return mockMvc.perform(patch("/api/tasks/{id}/status", taskId).with(caller.token())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"" + status + "\"}"));
+                .content("{\"status\":\"%s\",\"version\":%d}".formatted(status, currentVersion(taskId))));
+    }
+
+    /** The stored version, or 0 for a task that does not exist (the request must still be well-formed). */
+    private long currentVersion(long taskId) {
+        return jdbc.queryForList("select version from task where id = ?", Long.class, taskId)
+                .stream().findFirst().orElse(0L);
+    }
+
+    private ResultActions changeStatus(TestUser caller, long taskId, String status, Object version) throws Exception {
+        return mockMvc.perform(patch("/api/tasks/{id}/status", taskId).with(caller.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"%s\",\"version\":%s}".formatted(status, version)));
     }
 }

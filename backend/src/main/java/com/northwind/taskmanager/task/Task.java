@@ -30,10 +30,10 @@ public class Task {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 200)
+    @Column(nullable = false, length = TaskLimits.TITLE_MAX)
     private String title;
 
-    @Column(length = 5000)
+    @Column(length = TaskLimits.DESCRIPTION_MAX)
     private String description;
 
     @Enumerated(EnumType.STRING)
