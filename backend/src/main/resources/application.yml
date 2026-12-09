@@ -56,6 +56,9 @@ management:
 app:
   # Zone that decides "today" for overdue tasks (A-01).
   time-zone: Europe/Athens
+  seed:
+    # Load demo tasks on the first start of an empty database (A-15); never repeated, never over existing tasks.
+    enabled: ${APP_SEED_ENABLED:true}
   security:
     # Public issuer as the browser sees Keycloak; must equal the token's `iss` claim exactly (ADR-003).
     issuer-uri: http://localhost:8080/realms/northwind
