@@ -1,6 +1,7 @@
 package com.northwind.taskmanager.support;
 
 import com.northwind.taskmanager.security.KeycloakRealmRoleConverter;
+import com.northwind.taskmanager.user.KeycloakUser;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 
 import java.util.List;
@@ -40,6 +41,10 @@ public enum TestUser {
 
     public String fullName() {
         return fullName;
+    }
+
+    public KeycloakUser asKeycloakUser() {
+        return new KeycloakUser(id, username, fullName);
     }
 
     /**

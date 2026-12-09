@@ -21,6 +21,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  http:
+    client:
+      # Bounds how long a request waits on the Keycloak Admin API before answering 503.
+      connect-timeout: 2s
+      read-timeout: 5s
 
 management:
   endpoints:
@@ -38,3 +43,10 @@ app:
     # Where the backend itself downloads signing keys; inside compose: http://keycloak:8080/realms/northwind/...
     jwk-set-uri: http://localhost:8080/realms/northwind/protocol/openid-connect/certs
     audience: task-manager-backend
+  keycloak:
+    # Admin API base URL reachable from the backend; inside compose: http://keycloak:8080
+    admin-base-url: http://localhost:8080
+    realm: northwind
+    client-id: task-manager-backend
+    client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:redacted-demo-value}
+    assignee-cache-ttl: 60s

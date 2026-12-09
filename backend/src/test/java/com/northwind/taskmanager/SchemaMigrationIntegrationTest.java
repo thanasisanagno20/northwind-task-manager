@@ -4,9 +4,7 @@ import com.northwind.taskmanager.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.UUID;
 
@@ -18,13 +16,8 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
 
     private static final UUID USER_ID = UUID.fromString("5c4e0000-0000-4000-8000-000000000001");
 
-    @Autowired
-    private JdbcTemplate jdbc;
-
     @BeforeEach
-    void cleanDatabase() {
-        jdbc.update("delete from task");
-        jdbc.update("delete from app_user");
+    void insertUser() {
         jdbc.update("insert into app_user (id, username, full_name) values (?, 'schema-user', 'Schema User')", USER_ID);
     }
 

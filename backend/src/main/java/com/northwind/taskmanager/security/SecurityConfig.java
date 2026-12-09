@@ -1,5 +1,7 @@
 package com.northwind.taskmanager.security;
 
+import com.northwind.taskmanager.user.CallerSyncFilter;
+import com.northwind.taskmanager.user.UserService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +12,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 /**
  * Stateless bearer-token security for the API.
@@ -28,7 +31,8 @@ class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
                                                ProblemDetailAuthenticationEntryPoint authenticationEntryPoint,
-                                               ProblemDetailAccessDeniedHandler accessDeniedHandler) throws Exception {
+                                               ProblemDetailAccessDeniedHandler accessDeniedHandler,
+                                               UserService userService) throws Exception {
         http
                 // Only bearer tokens are accepted, never cookies, so there is no ambient credential to forge (CSRF).
                 .csrf(AbstractHttpConfigurer::disable)
@@ -49,7 +53,9 @@ class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler));
+                        .accessDeniedHandler(accessDeniedHandler))
+                // After authorization: only callers that passed the token and role checks are mirrored locally.
+                .addFilterAfter(new CallerSyncFilter(userService), AuthorizationFilter.class);
         return http.build();
     }
 

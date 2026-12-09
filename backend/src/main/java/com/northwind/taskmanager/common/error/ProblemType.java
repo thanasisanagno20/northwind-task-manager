@@ -12,7 +12,8 @@ import java.net.URI;
 public enum ProblemType {
 
     UNAUTHENTICATED("unauthenticated", "Unauthenticated", HttpStatus.UNAUTHORIZED),
-    FORBIDDEN("forbidden", "Forbidden", HttpStatus.FORBIDDEN);
+    FORBIDDEN("forbidden", "Forbidden", HttpStatus.FORBIDDEN),
+    KEYCLOAK_UNAVAILABLE("keycloak-unavailable", "Keycloak unavailable", HttpStatus.SERVICE_UNAVAILABLE);
 
     private static final String BASE_URI = "https://northwind.example/problems/";
 
