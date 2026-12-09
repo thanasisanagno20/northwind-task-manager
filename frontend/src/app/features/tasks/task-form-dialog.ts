@@ -15,6 +15,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { Observable } from 'rxjs';
 import {
   CreateTaskRequest,
   PRIORITIES,
@@ -93,9 +94,19 @@ export class TaskFormDialog implements OnInit {
   protected readonly conflict = signal(false);
   /** Set when the task disappeared (404); only Cancel remains. */
   protected readonly gone = signal(false);
+  /** Set when loading the task to edit failed for a reason other than 404; offers a retry. */
+  protected readonly loadFailed = signal(false);
   private readonly version = signal<number | null>(null);
 
   protected readonly busy = computed(() => this.loadingTask() || this.saving());
+  /**
+   * Saving needs a loaded version in edit mode: without it the dialog must not save at all,
+   * and it never falls back to creating a task.
+   */
+  protected readonly canSave = computed(
+    () =>
+      !this.busy() && !this.gone() && !this.conflict() && (!this.isEdit || this.version() !== null),
+  );
 
   protected readonly form = new FormGroup({
     title: new FormControl('', {
@@ -123,27 +134,32 @@ export class TaskFormDialog implements OnInit {
     }
   }
 
-  /** Re-reads the task after a 409 so the user edits the latest version. */
+  /** Re-reads the task after a 409 or a failed load so the user edits the latest version. */
   protected reload(): void {
     this.conflict.set(false);
+    this.loadFailed.set(false);
     this.formError.set(null);
     this.loadTask();
   }
 
   protected save(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) {
+    if (this.form.invalid || !this.canSave()) {
+      return;
+    }
+    const request = this.toRequest();
+    const taskId = this.data.taskId;
+    const version = this.version();
+    let save$: Observable<TaskDetails>;
+    if (taskId === undefined) {
+      save$ = this.taskApi.create(request);
+    } else if (version !== null) {
+      save$ = this.taskApi.update(taskId, { ...request, version });
+    } else {
       return;
     }
     this.saving.set(true);
     this.formError.set(null);
-    const request = this.toRequest();
-    const taskId = this.data.taskId;
-    const version = this.version();
-    const save$ =
-      taskId !== undefined && version !== null
-        ? this.taskApi.update(taskId, { ...request, version })
-        : this.taskApi.create(request);
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (task) => {
         this.saving.set(false);
@@ -224,6 +240,7 @@ export class TaskFormDialog implements OnInit {
             this.gone.set(true);
             this.formError.set('This task no longer exists.');
           } else {
+            this.loadFailed.set(true);
             this.formError.set('The task could not be loaded.');
           }
           this.loadingTask.set(false);

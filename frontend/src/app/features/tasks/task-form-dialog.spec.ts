@@ -216,4 +216,45 @@ describe('TaskFormDialog', () => {
       retry.flush(aTaskDetails({ id: 5, version: 5 }));
     });
   });
+
+  describe('edit when the task cannot be loaded', () => {
+    beforeEach(async () => {
+      await open({ taskId: 5 });
+      controller
+        .expectOne({ method: 'GET', url: '/api/tasks/5' })
+        .flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
+      await fixture.whenStable();
+    });
+
+    function saveButton(): HTMLButtonElement {
+      return element.querySelector('button[type="submit"]') as HTMLButtonElement;
+    }
+
+    it('never falls back to creating a task', async () => {
+      expect(saveButton().disabled).toBe(true);
+      form().setValue(validValues);
+      fixture.componentInstance['save']();
+      await fixture.whenStable();
+
+      controller.expectNone({ method: 'POST' });
+      controller.expectNone({ method: 'PUT' });
+    });
+
+    it('shows the load error and retries', async () => {
+      const alert = element.querySelector('[role="alert"]');
+      expect(alert?.textContent).toContain('The task could not be loaded.');
+      const retry = [...(alert?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === 'Try again',
+      );
+      retry?.click();
+
+      controller
+        .expectOne({ method: 'GET', url: '/api/tasks/5' })
+        .flush(aTaskDetails({ id: 5, version: 2 }));
+      await fixture.whenStable();
+
+      expect(element.querySelector('[role="alert"]')).toBeNull();
+      expect(saveButton().disabled).toBe(false);
+    });
+  });
 });
