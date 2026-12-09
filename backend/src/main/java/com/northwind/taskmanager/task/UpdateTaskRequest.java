@@ -13,8 +13,8 @@ import java.util.UUID;
  * version the client edited; a status in the body is ignored because status changes go through PATCH.
  */
 public record UpdateTaskRequest(
-        @NotBlank @MaxCodePoints(200) String title,
-        @MaxCodePoints(5000) String description,
+        @NotBlank @MaxCodePoints(TaskLimits.TITLE_MAX) String title,
+        @MaxCodePoints(TaskLimits.DESCRIPTION_MAX) String description,
         @NotNull Priority priority,
         @NotNull @FourDigitYear LocalDate dueDate,
         @NotNull UUID assigneeId,
