@@ -3,22 +3,28 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { TaskSummary } from '../../core/api/models';
+import { TaskFilter, TaskSummary, UserRef } from '../../core/api/models';
 import { TaskApi } from '../../core/api/task-api';
+import { UserApi } from '../../core/api/user-api';
 import { AuthService } from '../../core/auth/auth.service';
 import { Header } from '../../shared/header/header';
+import { TaskFilters } from './task-filters';
 import { TaskTable } from './task-table';
 
 /** The single routed page (FR-05): task list with every other interaction in dialogs. */
 @Component({
   selector: 'app-task-list-page',
-  imports: [Header, TaskTable, MatButtonModule, MatProgressBarModule],
+  imports: [Header, TaskFilters, TaskTable, MatButtonModule, MatProgressBarModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-header />
@@ -26,6 +32,15 @@ import { TaskTable } from './task-table';
       <div class="toolbar">
         <h1>{{ auth.isAssigner() ? 'All tasks' : 'My tasks' }}</h1>
       </div>
+
+      @if (auth.isAssigner()) {
+        <app-task-filters
+          [filter]="filter()"
+          [assignees]="assignees()"
+          [assigneesUnavailable]="assigneesUnavailable()"
+          (filterChange)="applyFilter($event)"
+        />
+      }
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" aria-label="Loading tasks" />
@@ -38,7 +53,7 @@ import { TaskTable } from './task-table';
         </div>
       } @else if (!loading() && tasks().length === 0) {
         <p class="state empty">
-          {{ auth.isAssigner() ? 'No tasks found.' : 'No tasks are assigned to you yet.' }}
+          {{ emptyMessage() }}
         </p>
       } @else if (tasks().length > 0) {
         <app-task-table [tasks]="tasks()" [isAssigner]="auth.isAssigner()" />
@@ -74,22 +89,53 @@ import { TaskTable } from './task-table';
 export class TaskListPage implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly taskApi = inject(TaskApi);
+  private readonly userApi = inject(UserApi);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tasks = signal<readonly TaskSummary[]>([]);
   protected readonly loading = signal(false);
   protected readonly loadError = signal(false);
+  protected readonly filter = signal<TaskFilter>({});
+  protected readonly assignees = signal<readonly UserRef[]>([]);
+  protected readonly assigneesUnavailable = signal(false);
+
+  private listRequest?: Subscription;
+  private assigneesRequested = false;
+
+  constructor() {
+    // The role can switch from the token hint to the /api/me answer, so react to it.
+    effect(() => {
+      if (this.auth.isAssigner() && !this.assigneesRequested) {
+        untracked(() => this.loadAssignees());
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.reload();
   }
 
-  /** Fetches the list again; rows keep the server's order. */
+  protected readonly emptyMessage = computed(() => {
+    const { status, assigneeId } = this.filter();
+    if (status || assigneeId) {
+      return 'No tasks match the selected filters.';
+    }
+    return this.auth.isAssigner() ? 'No tasks yet.' : 'No tasks are assigned to you yet.';
+  });
+
+  /** Sends the new filter to the backend (filtering happens server-side, FR-11). */
+  protected applyFilter(filter: TaskFilter): void {
+    this.filter.set(filter);
+    this.reload();
+  }
+
+  /** Fetches the list again; rows keep the server's order. A newer request cancels an older one. */
   reload(): void {
+    this.listRequest?.unsubscribe();
     this.loading.set(true);
     this.loadError.set(false);
-    this.taskApi
-      .list()
+    this.listRequest = this.taskApi
+      .list(this.filter())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (tasks) => {
@@ -100,6 +146,20 @@ export class TaskListPage implements OnInit {
           this.loadError.set(true);
           this.loading.set(false);
         },
+      });
+  }
+
+  private loadAssignees(): void {
+    this.assigneesRequested = true;
+    this.userApi
+      .assignees()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (assignees) => {
+          this.assignees.set(assignees);
+          this.assigneesUnavailable.set(false);
+        },
+        error: () => this.assigneesUnavailable.set(true),
       });
   }
 }
