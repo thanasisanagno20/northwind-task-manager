@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { TaskSummary } from '../../core/api/models';
 import { OverdueBadge, PriorityBadge, StatusBadge } from '../../shared/badges/badges';
@@ -12,7 +13,15 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
  */
 @Component({
   selector: 'app-task-table',
-  imports: [MatTableModule, DatePipe, DueDatePipe, StatusBadge, PriorityBadge, OverdueBadge],
+  imports: [
+    MatTableModule,
+    MatButtonModule,
+    DatePipe,
+    DueDatePipe,
+    StatusBadge,
+    PriorityBadge,
+    OverdueBadge,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table mat-table [dataSource]="tasks()" [trackBy]="trackById" class="task-table">
@@ -70,6 +79,22 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
         </td>
       </ng-container>
 
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef scope="col">
+          <span class="visually-hidden">Actions</span>
+        </th>
+        <td mat-cell *matCellDef="let task" class="actions">
+          <button
+            mat-button
+            type="button"
+            (click)="edit.emit(task)"
+            [attr.aria-label]="'Edit task ' + task.title"
+          >
+            Edit
+          </button>
+        </td>
+      </ng-container>
+
       <tr mat-header-row *matHeaderRowDef="columns()"></tr>
       <tr
         mat-row
@@ -96,6 +121,10 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
       gap: 8px;
       flex-wrap: wrap;
     }
+    .actions {
+      white-space: nowrap;
+      text-align: end;
+    }
     .overdue-row {
       background: color-mix(in srgb, var(--mat-sys-error-container) 45%, transparent);
       box-shadow: inset 4px 0 0 var(--mat-sys-error);
@@ -106,15 +135,14 @@ export class TaskTable {
   readonly tasks = input.required<readonly TaskSummary[]>();
   readonly isAssigner = input(false);
 
-  protected readonly columns = computed(() => [
-    'title',
-    'status',
-    'priority',
-    'dueDate',
-    'assignee',
-    'createdBy',
-    'createdAt',
-  ]);
+  /** Emitted when an assigner asks to edit a row. */
+  readonly edit = output<TaskSummary>();
+
+  /** Assigners get an actions column; assignees cannot edit (the backend enforces it, FR-33). */
+  protected readonly columns = computed(() => {
+    const base = ['title', 'status', 'priority', 'dueDate', 'assignee', 'createdBy', 'createdAt'];
+    return this.isAssigner() ? [...base, 'actions'] : base;
+  });
 
   /** Assignees see who handed them the task (FR-31); assigners see the author. */
   protected readonly createdByLabel = computed(() =>

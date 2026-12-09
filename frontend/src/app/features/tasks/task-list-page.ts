@@ -12,13 +12,16 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { TaskFilter, TaskSummary, UserRef } from '../../core/api/models';
+import { TaskDetails, TaskFilter, TaskSummary, UserRef } from '../../core/api/models';
 import { TaskApi } from '../../core/api/task-api';
 import { UserApi } from '../../core/api/user-api';
 import { AuthService } from '../../core/auth/auth.service';
+import { Notifier } from '../../core/notifications/notifier';
 import { Header } from '../../shared/header/header';
 import { TaskFilters } from './task-filters';
+import { TaskFormDialog, TaskFormDialogData } from './task-form-dialog';
 import { TaskTable } from './task-table';
 
 /** The single routed page (FR-05): task list with every other interaction in dialogs. */
@@ -31,6 +34,9 @@ import { TaskTable } from './task-table';
     <main class="page">
       <div class="toolbar">
         <h1>{{ auth.isAssigner() ? 'All tasks' : 'My tasks' }}</h1>
+        @if (auth.isAssigner()) {
+          <button mat-flat-button type="button" (click)="openCreate()">New task</button>
+        }
       </div>
 
       @if (auth.isAssigner()) {
@@ -56,7 +62,11 @@ import { TaskTable } from './task-table';
           {{ emptyMessage() }}
         </p>
       } @else if (tasks().length > 0) {
-        <app-task-table [tasks]="tasks()" [isAssigner]="auth.isAssigner()" />
+        <app-task-table
+          [tasks]="tasks()"
+          [isAssigner]="auth.isAssigner()"
+          (edit)="openEdit($event)"
+        />
       }
     </main>
   `,
@@ -91,6 +101,8 @@ export class TaskListPage implements OnInit {
   private readonly taskApi = inject(TaskApi);
   private readonly userApi = inject(UserApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
+  private readonly notifier = inject(Notifier);
 
   protected readonly tasks = signal<readonly TaskSummary[]>([]);
   protected readonly loading = signal(false);
@@ -127,6 +139,31 @@ export class TaskListPage implements OnInit {
   protected applyFilter(filter: TaskFilter): void {
     this.filter.set(filter);
     this.reload();
+  }
+
+  protected openCreate(): void {
+    this.openForm({}, 'Task created.');
+  }
+
+  protected openEdit(task: TaskSummary): void {
+    this.openForm({ taskId: task.id }, 'Task saved.');
+  }
+
+  private openForm(data: TaskFormDialogData, successMessage: string): void {
+    this.dialog
+      .open<TaskFormDialog, TaskFormDialogData, TaskDetails>(TaskFormDialog, {
+        data,
+        width: '640px',
+        maxWidth: '95vw',
+        autoFocus: 'first-tabbable',
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.notifier.info(successMessage);
+          this.reload();
+        }
+      });
   }
 
   /** Fetches the list again; rows keep the server's order. A newer request cancels an older one. */

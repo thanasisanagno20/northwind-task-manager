@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
+import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { Notifier } from '../../core/notifications/notifier';
 import { Role } from '../../core/auth/auth.models';
-import { BOB, CAROL, aTask, fakeAuth } from '../../../testing/fixtures';
+import { BOB, CAROL, aTask, aTaskDetails, fakeAuth } from '../../../testing/fixtures';
 import { TaskFilters } from './task-filters';
+import { TaskFormDialog } from './task-form-dialog';
 import { TaskListPage } from './task-list-page';
 
 describe('TaskListPage', () => {
@@ -13,13 +17,20 @@ describe('TaskListPage', () => {
   let controller: HttpTestingController;
 
   /** Renders the page; for assigners it also answers the assignee-list request. */
+  const dialog = { open: vi.fn() };
+  const notifier = { info: vi.fn(), error: vi.fn() };
+
   async function render(role: Role = 'ASSIGNER', flushAssignees = true): Promise<HTMLElement> {
+    dialog.open.mockReset();
+    notifier.info.mockReset();
     await TestBed.configureTestingModule({
       imports: [TaskListPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: fakeAuth(role) },
+        { provide: MatDialog, useValue: dialog },
+        { provide: Notifier, useValue: notifier },
       ],
     }).compileComponents();
     controller = TestBed.inject(HttpTestingController);
@@ -126,6 +137,52 @@ describe('TaskListPage', () => {
 
       expect(element.querySelector('app-task-filters')).toBeNull();
       controller.expectNone('/api/users/assignees');
+    });
+  });
+
+  describe('create and edit', () => {
+    function button(element: HTMLElement, text: string): HTMLButtonElement | undefined {
+      return [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+    }
+
+    it('lets assigners open the create dialog and reloads after saving', async () => {
+      const element = await render('ASSIGNER');
+      controller.expectOne('/api/tasks').flush([]);
+      await fixture.whenStable();
+      dialog.open.mockReturnValue({ afterClosed: () => of(aTaskDetails()) });
+
+      button(element, 'New task')?.click();
+
+      expect(dialog.open).toHaveBeenCalledWith(
+        TaskFormDialog,
+        expect.objectContaining({ data: {} }),
+      );
+      expect(notifier.info).toHaveBeenCalledWith('Task created.');
+      controller.expectOne('/api/tasks').flush([aTask()]);
+    });
+
+    it('opens the edit dialog for a row', async () => {
+      const element = await render('ASSIGNER');
+      controller.expectOne('/api/tasks').flush([aTask({ id: 4 })]);
+      await fixture.whenStable();
+      dialog.open.mockReturnValue({ afterClosed: () => of(undefined) });
+
+      button(element, 'Edit')?.click();
+
+      expect(dialog.open).toHaveBeenCalledWith(
+        TaskFormDialog,
+        expect.objectContaining({ data: { taskId: 4 } }),
+      );
+      controller.expectNone('/api/tasks');
+    });
+
+    it('hides New task and Edit from assignees', async () => {
+      const element = await render('ASSIGNEE');
+      controller.expectOne('/api/tasks').flush([aTask()]);
+      await fixture.whenStable();
+
+      expect(button(element, 'New task')).toBeUndefined();
+      expect(button(element, 'Edit')).toBeUndefined();
     });
   });
 });

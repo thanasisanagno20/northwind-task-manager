@@ -25,7 +25,7 @@ describe('TaskTable', () => {
     ]);
 
     const headers = [...element.querySelectorAll('th')].map((th) => th.textContent?.trim());
-    expect(headers).toEqual([
+    expect(headers.slice(0, 7)).toEqual([
       'Title',
       'Status',
       'Priority',
@@ -70,5 +70,33 @@ describe('TaskTable', () => {
     const headers = [...element.querySelectorAll('th')].map((th) => th.textContent?.trim());
     expect(headers).toContain('Assigned by');
     expect(headers).not.toContain('Created by');
+  });
+
+  describe('role-aware actions', () => {
+    function editButtons(element: HTMLElement): HTMLButtonElement[] {
+      return [...element.querySelectorAll('button')].filter(
+        (b) => b.textContent?.trim() === 'Edit',
+      );
+    }
+
+    it('gives assigners an Edit action per row that emits the task', async () => {
+      const task = aTask({ id: 7, title: 'Deck' });
+      const element = await render([task], true);
+      const edited: TaskSummary[] = [];
+      fixture.componentInstance.edit.subscribe((t) => edited.push(t));
+
+      const [edit] = editButtons(element);
+      expect(edit.getAttribute('aria-label')).toBe('Edit task Deck');
+      edit.click();
+
+      expect(edited).toEqual([task]);
+    });
+
+    it('shows no actions column to assignees', async () => {
+      const element = await render([aTask()], false);
+
+      expect(editButtons(element)).toEqual([]);
+      expect(element.querySelector('.mat-column-actions')).toBeNull();
+    });
   });
 });
