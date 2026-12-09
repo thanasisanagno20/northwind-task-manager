@@ -31,10 +31,12 @@ import java.util.UUID;
 @Component
 public class DemoDataSeeder {
 
+    // Name of the marker row that records "this seed already ran".
     static final String SEED_NAME = "demo-tasks-v1";
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
 
+    // The four demo users. Their ids are fixed in keycloak/northwind-realm.json, so they match the ids in the tokens.
     private static final SeedUser ALICE =
             new SeedUser("a11ce000-0000-4000-8000-000000000001", "alice", "Alice Anderson");
     private static final SeedUser BOB = new SeedUser("b0b00000-0000-4000-8000-000000000002", "bob", "Bob Brown");
@@ -43,6 +45,8 @@ public class DemoDataSeeder {
     private static final SeedUser DAVE = new SeedUser("da7e0000-0000-4000-8000-000000000004", "dave", "Dave Davis");
 
     /** Due dates are days from today; creation is days before now. */
+    // Each SeedTask: title, description, priority, status, due in N days (negative = already late), assignee,
+    // created N days ago. The mix covers every status, priority and the overdue case.
     private static final List<SeedTask> TASKS = List.of(
             new SeedTask("Renew the SSL certificate for the intranet",
                     "The current certificate expires soon. Request a new one from IT and install it on both servers.",
@@ -72,14 +76,17 @@ public class DemoDataSeeder {
                     "Alert on error rate above 2% and on queue length above 500.",
                     Priority.MEDIUM, TaskStatus.TODO, 10, DAVE, 1));
 
+    // Plain SQL access: the seeder writes history with past dates, which the normal service methods cannot do.
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
     private final Clock clock;
+    // Business time zone, used to compute "today" for the due dates.
     private final ZoneId zone;
 
     DemoDataSeeder(JdbcTemplate jdbc, PlatformTransactionManager transactionManager, Clock clock,
                    BusinessTimeProperties businessTime) {
         this.jdbc = jdbc;
+        // Runs the whole seeding in a single transaction: all rows are written or none.
         this.transaction = new TransactionTemplate(transactionManager);
         this.clock = clock;
         this.zone = businessTime.timeZone();
@@ -87,30 +94,39 @@ public class DemoDataSeeder {
 
     /** Loads the demo data unless it was loaded before or tasks already exist. Returns whether it loaded anything. */
     public boolean seed() {
+        // execute() returns a Boolean object (possibly null), so compare safely with TRUE.
         return Boolean.TRUE.equals(transaction.execute(status -> seedOnce()));
     }
 
     private boolean seedOnce() {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+        // Try to insert the marker row. "on conflict do nothing" returns 0 when it already exists, which makes the
+        // seed safe even if two instances start at the same time (only one can claim it).
         int claimed = jdbc.update("insert into data_seed (name, applied_at) values (?, ?) on conflict do nothing",
                 SEED_NAME, Timestamp.from(now));
+        // Someone already seeded: do nothing.
         if (claimed == 0) {
             log.debug("Demo data already loaded once; skipping");
             return false;
         }
+        // Never mix demo data with real data: if any task exists, skip (and keep the marker so we never retry).
         Integer existingTasks = jdbc.queryForObject("select count(*) from task", Integer.class);
         if (existingTasks != null && existingTasks > 0) {
             log.info("Tasks already exist; demo data not loaded and will not be loaded later");
             return false;
         }
+        // The tasks reference users by foreign key, so the four users must exist first.
         for (SeedUser user : List.of(ALICE, BOB, CAROL, DAVE)) {
             jdbc.update("insert into app_user (id, username, full_name) values (?, ?, ?) on conflict do nothing",
                     user.id(), user.username(), user.fullName());
         }
+        // "Today" in the business time zone; due dates are relative to it.
         LocalDate today = LocalDate.ofInstant(now, zone);
+        // Remember two task ids so comments can be attached to them below.
         long blockedTaskId = 0;
         long deckTaskId = 0;
         for (SeedTask task : TASKS) {
+            // Insert the task with its history and keep its generated id.
             long id = insertTask(task, today, now);
             if (task.status() == TaskStatus.BLOCKED) {
                 blockedTaskId = id;
@@ -119,6 +135,7 @@ public class DemoDataSeeder {
                 deckTaskId = id;
             }
         }
+        // Three example comments, written 2 days ago and a few hours apart.
         Instant commentsStart = now.minus(Duration.ofDays(2));
         insertComment(blockedTaskId, DAVE, "Waiting for HR to send the new security training material.",
                 commentsStart);
@@ -132,14 +149,18 @@ public class DemoDataSeeder {
 
     /** Inserts the task with a history that leads to its status: created as TODO, then moved by its assignee. */
     private long insertTask(SeedTask task, LocalDate today, Instant now) {
+        // Creation date in the past.
         Instant createdAt = now.minus(Duration.ofDays(task.createdDaysAgo()));
+        // The statuses the task passed through after TODO, so the history leads logically to the current status.
         List<TaskStatus> path = switch (task.status()) {
             case TODO -> List.of();
             case IN_PROGRESS -> List.of(TaskStatus.IN_PROGRESS);
             case BLOCKED -> List.of(TaskStatus.IN_PROGRESS, TaskStatus.BLOCKED);
             case DONE -> List.of(TaskStatus.IN_PROGRESS, TaskStatus.DONE);
         };
+        // Each step took four hours.
         Instant updatedAt = createdAt.plus(Duration.ofHours(4L * path.size()));
+        // "returning id" gives back the generated key. version = number of steps keeps it consistent with real use.
         Long id = jdbc.queryForObject("""
                         insert into task (title, description, priority, status, due_date, assignee_id, created_by_id,
                                           created_at, updated_at, version)
@@ -148,8 +169,10 @@ public class DemoDataSeeder {
                 task.title(), task.description(), task.priority().name(), task.status().name(),
                 today.plusDays(task.dueInDays()), task.assignee().id(), ALICE.id(), Timestamp.from(createdAt),
                 Timestamp.from(updatedAt), path.size());
+        // First history row: created as TODO by Alice (the assigner).
         insertHistory(id, null, TaskStatus.TODO, ALICE, createdAt);
         TaskStatus from = TaskStatus.TODO;
+        // One history row per step, done by the assignee.
         for (int step = 0; step < path.size(); step++) {
             insertHistory(id, from, path.get(step), task.assignee(), createdAt.plus(Duration.ofHours(4L * (step + 1))));
             from = path.get(step);
@@ -157,6 +180,7 @@ public class DemoDataSeeder {
         return id;
     }
 
+    // Inserts one history row (from == null means the creation entry).
     private void insertHistory(long taskId, TaskStatus from, TaskStatus to, SeedUser by, Instant at) {
         jdbc.update("""
                         insert into task_status_history (task_id, from_status, to_status, changed_by_id, changed_at)
@@ -164,13 +188,16 @@ public class DemoDataSeeder {
                 taskId, from == null ? null : from.name(), to.name(), by.id(), Timestamp.from(at));
     }
 
+    // Inserts one comment row.
     private void insertComment(long taskId, SeedUser author, String body, Instant at) {
         jdbc.update("insert into task_comment (task_id, author_id, body, created_at) values (?, ?, ?, ?)",
                 taskId, author.id(), body, Timestamp.from(at));
     }
 
+    // Small data holders used only by this class.
     private record SeedUser(UUID id, String username, String fullName) {
 
+        // Convenience constructor so the constants above can pass the id as text.
         SeedUser(String id, String username, String fullName) {
             this(UUID.fromString(id), username, fullName);
         }

@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintValidatorContext;
 
 import java.time.LocalDate;
 
+// The logic behind @FourDigitYear: it validates a LocalDate.
 public class FourDigitYearValidator implements ConstraintValidator<FourDigitYear, LocalDate> {
 
     private static final int MIN_YEAR = 1;
@@ -12,6 +13,7 @@ public class FourDigitYearValidator implements ConstraintValidator<FourDigitYear
 
     @Override
     public boolean isValid(LocalDate value, ConstraintValidatorContext context) {
+        // null is valid here on purpose: "required" is the job of @NotNull, so each rule has one responsibility.
         return value == null || (value.getYear() >= MIN_YEAR && value.getYear() <= MAX_YEAR);
     }
 }

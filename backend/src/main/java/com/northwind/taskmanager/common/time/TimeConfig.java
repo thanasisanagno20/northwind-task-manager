@@ -9,6 +9,7 @@ import java.time.Clock;
 @Configuration(proxyBeanMethods = false)
 class TimeConfig {
 
+    // The real clock, in UTC. Tests replace this bean with a fixed clock.
     @Bean
     Clock clock() {
         return Clock.systemUTC();

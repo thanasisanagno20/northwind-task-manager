@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.common.error;
 
+// Jackson exceptions: they tell us WHICH JSON field could not be read.
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
@@ -9,21 +10,28 @@ import com.northwind.taskmanager.task.TaskNotFoundException;
 import com.northwind.taskmanager.user.KeycloakUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+// Thrown when a URL/query value cannot be converted (for example "abc" to a number).
 import org.springframework.beans.TypeMismatchException;
+// Thrown by the database layer when optimistic locking detects a concurrent change.
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+// Thrown when the request body cannot be read at all.
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+// Thrown when @Valid validation of a request body fails.
 import org.springframework.web.bind.MethodArgumentNotValidException;
+// Marks a method that handles one kind of exception.
 import org.springframework.web.bind.annotation.ExceptionHandler;
+// A class whose @ExceptionHandler methods apply to ALL controllers.
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+// Spring's base class that already handles the standard MVC exceptions; we override the ones we want to customise.
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.net.URI;
@@ -40,30 +48,37 @@ import java.util.UUID;
  * <p>401 and 403 from the filter chain are rendered by the security handlers; this advice only ever passes security
  * exceptions on, so they cannot be turned into a 500.
  */
+// One central place for error responses, so controllers and services just throw exceptions.
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    // The default "type" Spring uses when none is set; we detect it to replace it with our own type URIs.
     private static final URI ABOUT_BLANK = URI.create("about:blank");
 
+    // A single invalid field found while processing (for example "cannot assign a task to yourself") -> 400.
     @ExceptionHandler(InvalidFieldException.class)
     ProblemDetail handleInvalidField(InvalidFieldException exception) {
         return validationProblem(List.of(exception.toViolation()));
     }
 
+    // Task missing or not visible -> 404.
     @ExceptionHandler(TaskNotFoundException.class)
     ProblemDetail handleTaskNotFound(TaskNotFoundException exception) {
         return ProblemType.NOT_FOUND.toProblem(exception.getMessage());
     }
 
+    // Status change not allowed -> 409, with extra fields the UI can use.
     @ExceptionHandler(InvalidStatusTransitionException.class)
     ProblemDetail handleInvalidTransition(InvalidStatusTransitionException exception) {
         ProblemDetail problem = ProblemType.INVALID_STATUS_TRANSITION.toProblem(exception.getMessage());
+        // Extra properties appear as additional JSON fields in the error body.
         problem.setProperty("currentStatus", exception.getCurrentStatus());
         problem.setProperty("allowedTransitions", exception.getAllowedTransitions());
         return problem;
     }
 
+    // The client's version is older than the stored one -> 409.
     @ExceptionHandler(StaleTaskVersionException.class)
     ProblemDetail handleStaleVersion(StaleTaskVersionException exception) {
         return ProblemType.CONCURRENT_MODIFICATION.toProblem(exception.getMessage());
@@ -72,12 +87,15 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     /** Two writers raced past the explicit version check (e.g. concurrent status changes); Hibernate caught it. */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ProblemDetail handleOptimisticLock(OptimisticLockingFailureException exception) {
+        // Fixed text on purpose: the library's own message may contain SQL details.
         return ProblemType.CONCURRENT_MODIFICATION.toProblem(
                 "The task was modified by someone else. Reload it and try again.");
     }
 
+    // Keycloak could not be reached -> 503 (not 500: the problem is a dependency, and retrying later may work).
     @ExceptionHandler(KeycloakUnavailableException.class)
     ProblemDetail handleKeycloakUnavailable(KeycloakUnavailableException exception) {
+        // Log the real cause for operators; the client only gets a generic message.
         log.warn("Keycloak Admin API unavailable: {}", exception.getCause().toString());
         return ProblemType.KEYCLOAK_UNAVAILABLE.toProblem(
                 "The user directory is temporarily unavailable. Please try again shortly.");
@@ -93,8 +111,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** Anything unexpected: log it with a correlation id and tell the client only that id. */
+    // The "safety net": a bug or an unforeseen failure becomes a 500 without leaking internals.
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception exception) {
+        // A random id that appears both in the log and in the response, so support can find the stack trace.
         String correlationId = UUID.randomUUID().toString();
         log.error("Unexpected error, correlationId={}", correlationId, exception);
         ProblemDetail problem = ProblemType.INTERNAL_ERROR.toProblem(
@@ -108,6 +128,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
                                                                   HttpHeaders headers, HttpStatusCode status,
                                                                   WebRequest request) {
+        // Convert each failed validation rule to {field, message}.
         List<FieldViolation> violations = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> new FieldViolation(error.getField(), messageOf(error)))
                 .toList();
@@ -124,10 +145,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                                   WebRequest request) {
         List<FieldViolation> violations = List.of();
         String detail = "The request body is missing or is not valid JSON.";
+        // Jackson knows the field (for example dueDate had text that is not a date).
         if (exception.getCause() instanceof JsonMappingException mappingException
                 && !mappingException.getPath().isEmpty()) {
             violations = List.of(new FieldViolation(jsonPath(mappingException), expectation(mappingException)));
             detail = "The request contains invalid fields.";
+        // The body is not even syntactically valid JSON.
         } else if (exception.getCause() instanceof JsonProcessingException) {
             detail = "The request body is not valid JSON.";
         }
@@ -149,9 +172,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> createResponseEntity(@Nullable Object body, HttpHeaders headers,
                                                           HttpStatusCode statusCode, WebRequest request) {
+        // Only touch problems that still have Spring's default type.
         if (body instanceof ProblemDetail problem && ABOUT_BLANK.equals(problem.getType())) {
+            // Look up our own type for this status code (404, 405, 415, ...), if we defined one.
             ProblemType.defaultForStatus(statusCode.value()).ifPresent(type -> {
                 type.applyTo(problem);
+                // A 400 must always carry an "errors" array, even if empty, so clients can rely on it.
                 if (type == ProblemType.VALIDATION_ERROR) {
                     problem.setProperty("errors", List.of());
                 }
@@ -160,12 +186,14 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.createResponseEntity(body, headers, statusCode, request);
     }
 
+    // Builds the standard 400 body with its list of field errors.
     private static ProblemDetail validationProblem(List<FieldViolation> violations) {
         ProblemDetail problem = ProblemType.VALIDATION_ERROR.toProblem("The request contains invalid fields.");
         problem.setProperty("errors", violations);
         return problem;
     }
 
+    // The validation annotation's message, or a generic one if it has none.
     private static String messageOf(FieldError error) {
         return error.getDefaultMessage() != null ? error.getDefaultMessage() : "is invalid";
     }
@@ -173,26 +201,32 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     /** {@code dueDate}, or {@code items[2].name} for nested properties. */
     private static String jsonPath(JsonMappingException exception) {
         StringBuilder path = new StringBuilder();
+        // Jackson reports the path as a list of steps: field names and array indexes.
         for (JsonMappingException.Reference reference : exception.getPath()) {
             if (reference.getFieldName() != null) {
+                // Field names are joined with dots (a dot is added only after the first part).
                 path.append(path.isEmpty() ? "" : ".").append(reference.getFieldName());
             } else {
+                // Array positions are written as [index].
                 path.append('[').append(reference.getIndex()).append(']');
             }
         }
         return path.toString();
     }
 
+    // Describes what was expected for a field Jackson could not convert.
     private static String expectation(JsonMappingException exception) {
         return exception instanceof MismatchedInputException mismatch
                 ? expectation(mismatch.getTargetType())
                 : "has an invalid value";
     }
 
+    // Turns the Java type into an understandable message for the API user.
     private static String expectation(@Nullable Class<?> targetType) {
         if (targetType == null) {
             return "has an invalid value";
         }
+        // Enums: list the allowed values.
         if (targetType.isEnum()) {
             return "must be one of " + Arrays.toString(targetType.getEnumConstants());
         }

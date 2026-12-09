@@ -22,8 +22,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface MaxCodePoints {
 
+    // The maximum number of characters, written like @MaxCodePoints(200).
     int value();
 
+    // {value} in the text is replaced by the number above.
     String message() default "must be at most {value} characters";
 
     Class<?>[] groups() default {};

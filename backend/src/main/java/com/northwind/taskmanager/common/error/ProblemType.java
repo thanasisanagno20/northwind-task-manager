@@ -12,6 +12,7 @@ import java.util.Optional;
  */
 public enum ProblemType {
 
+    // Each constant: URI suffix, short human title, HTTP status.
     VALIDATION_ERROR("validation-error", "Validation failed", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED("unauthenticated", "Unauthenticated", HttpStatus.UNAUTHORIZED),
     FORBIDDEN("forbidden", "Forbidden", HttpStatus.FORBIDDEN),
@@ -24,12 +25,14 @@ public enum ProblemType {
     INTERNAL_ERROR("internal-error", "Internal error", HttpStatus.INTERNAL_SERVER_ERROR),
     KEYCLOAK_UNAVAILABLE("keycloak-unavailable", "Keycloak unavailable", HttpStatus.SERVICE_UNAVAILABLE);
 
+    // Prefix of every type URI. "example" is a reserved domain, so it can never point at a real site.
     private static final String BASE_URI = "https://northwind.example/problems/";
 
     private final URI type;
     private final String title;
     private final HttpStatus status;
 
+    // Enum constructors run once per constant at class loading.
     ProblemType(String suffix, String title, HttpStatus status) {
         this.type = URI.create(BASE_URI + suffix);
         this.title = title;
@@ -55,6 +58,7 @@ public enum ProblemType {
      * in this API (409) are never produced by the framework and have no default.
      */
     static Optional<ProblemType> defaultForStatus(int status) {
+        // Switch expression: returns a value per case; "default" covers every other status code.
         return switch (status) {
             case 400 -> Optional.of(VALIDATION_ERROR);
             case 404 -> Optional.of(NOT_FOUND);
