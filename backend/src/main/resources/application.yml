@@ -30,3 +30,11 @@ management:
   endpoint:
     health:
       show-details: never
+
+app:
+  security:
+    # Public issuer as the browser sees Keycloak; must equal the token's `iss` claim exactly (ADR-003).
+    issuer-uri: http://localhost:8080/realms/northwind
+    # Where the backend itself downloads signing keys; inside compose: http://keycloak:8080/realms/northwind/...
+    jwk-set-uri: http://localhost:8080/realms/northwind/protocol/openid-connect/certs
+    audience: task-manager-backend
