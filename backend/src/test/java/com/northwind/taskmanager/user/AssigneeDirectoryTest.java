@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.user;
 
+import com.northwind.taskmanager.common.error.InvalidFieldException;
 import com.northwind.taskmanager.security.Caller;
 import com.northwind.taskmanager.security.Role;
 import com.northwind.taskmanager.support.MutableClock;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -89,6 +91,34 @@ class AssigneeDirectoryTest {
 
         assertThatThrownBy(() -> directory.assigneesFor(assigner()))
                 .isInstanceOf(KeycloakUnavailableException.class);
+    }
+
+    @Test
+    @DisplayName("A-05: an assignee from the directory is accepted")
+    void acceptsListedAssignee() {
+        when(keycloak.fetchAssignees()).thenReturn(List.of(BOB));
+
+        assertThatCode(() -> directory.requireAssignable(BOB.id(), assigner())).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("A-05: self-assignment is rejected on assigneeId, even for a user who is also an assignee")
+    void rejectsSelfAssignment() {
+        Caller bobAsAssigner = new Caller(BOB.id(), "bob", "Bob Brown", Role.ASSIGNER);
+
+        assertThatThrownBy(() -> directory.requireAssignable(BOB.id(), bobAsAssigner))
+                .isInstanceOf(InvalidFieldException.class)
+                .hasMessage("cannot assign a task to yourself");
+    }
+
+    @Test
+    @DisplayName("FR-27: a user without the assignee role is rejected on assigneeId")
+    void rejectsNonAssignee() {
+        when(keycloak.fetchAssignees()).thenReturn(List.of(BOB));
+
+        assertThatThrownBy(() -> directory.requireAssignable(DAVE.id(), assigner()))
+                .isInstanceOf(InvalidFieldException.class)
+                .hasMessage("must be a user with the assignee role");
     }
 
     private static Caller assigner() {

@@ -11,9 +11,11 @@ import java.net.URI;
  */
 public enum ProblemType {
 
+    VALIDATION_ERROR("validation-error", "Validation failed", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED("unauthenticated", "Unauthenticated", HttpStatus.UNAUTHORIZED),
     FORBIDDEN("forbidden", "Forbidden", HttpStatus.FORBIDDEN),
     NOT_FOUND("not-found", "Not found", HttpStatus.NOT_FOUND),
+    CONCURRENT_MODIFICATION("concurrent-modification", "Concurrent modification", HttpStatus.CONFLICT),
     KEYCLOAK_UNAVAILABLE("keycloak-unavailable", "Keycloak unavailable", HttpStatus.SERVICE_UNAVAILABLE);
 
     private static final String BASE_URI = "https://northwind.example/problems/";

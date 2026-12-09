@@ -87,6 +87,20 @@ public class Task {
         return task;
     }
 
+    /**
+     * Replaces every editable field, including the assignee (FR-22). Status is deliberately not editable here: it
+     * follows the transition rules and is changed through {@code PATCH /status} only.
+     */
+    public void edit(String title, String description, Priority priority, LocalDate dueDate, AppUser assignee,
+                     Instant now) {
+        this.title = title;
+        this.description = description;
+        this.priority = priority;
+        this.dueDate = dueDate;
+        this.assignee = assignee;
+        this.updatedAt = now;
+    }
+
     public Long getId() {
         return id;
     }
