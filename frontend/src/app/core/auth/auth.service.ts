@@ -27,6 +27,8 @@ export class AuthService {
   /** Bumped whenever the library stores, refreshes or removes tokens, so computeds re-read them. */
   private readonly tokenRevision = signal(0);
   private readonly statusState = signal<AuthStatus>('initializing');
+  private refreshInFlight: Promise<boolean> | null = null;
+  private loginStarted = false;
 
   readonly status = this.statusState.asReadonly();
 
@@ -113,22 +115,42 @@ export class AuthService {
    * refresh token first (e.g. after the tab slept), so a reload does not force a new login.
    */
   async ensureAuthenticated(): Promise<boolean> {
-    if (this.oauth.hasValidAccessToken()) {
-      return true;
-    }
-    if (this.oauth.getRefreshToken()) {
-      try {
-        await this.oauth.refreshToken();
-        return this.oauth.hasValidAccessToken();
-      } catch {
-        return false;
-      }
-    }
-    return false;
+    return this.oauth.hasValidAccessToken() || this.refreshAccessToken();
   }
 
-  /** Redirects the browser to the Keycloak login page (Authorization Code + PKCE). */
+  /**
+   * Access token for an API call. An expired token is renewed with the refresh token first, so
+   * requests made right after the computer wakes up do not go out without a token.
+   */
+  async validAccessToken(): Promise<string | null> {
+    if (!this.oauth.hasValidAccessToken()) {
+      await this.refreshAccessToken();
+    }
+    return this.accessToken();
+  }
+
+  /**
+   * Renews the access token with the refresh token. Concurrent callers share one refresh
+   * request, because Keycloak may rotate refresh tokens and a second parallel refresh would fail.
+   *
+   * @returns whether a valid access token is available afterwards
+   */
+  refreshAccessToken(): Promise<boolean> {
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.doRefresh().finally(() => (this.refreshInFlight = null));
+    }
+    return this.refreshInFlight;
+  }
+
+  /**
+   * Redirects the browser to the Keycloak login page (Authorization Code + PKCE). Runs at most
+   * once per page load, so several requests failing together cause a single redirect.
+   */
   login(): void {
+    if (this.loginStarted) {
+      return;
+    }
+    this.loginStarted = true;
     this.oauth.initCodeFlow();
   }
 
@@ -140,6 +162,18 @@ export class AuthService {
   /** Current access token for the `/api` interceptor, or `null`. */
   accessToken(): string | null {
     return this.oauth.hasValidAccessToken() ? this.oauth.getAccessToken() : null;
+  }
+
+  private async doRefresh(): Promise<boolean> {
+    if (!this.oauth.getRefreshToken()) {
+      return false;
+    }
+    try {
+      await this.oauth.refreshToken();
+      return this.oauth.hasValidAccessToken();
+    } catch {
+      return false;
+    }
   }
 }
 

@@ -166,6 +166,36 @@ describe('AuthService', () => {
     expect(service.accessToken()).toBe('token');
   });
 
+  it('shares one refresh request between concurrent callers', async () => {
+    oauth.getRefreshToken.mockReturnValue('refresh');
+    let finish: () => void = () => undefined;
+    oauth.refreshToken.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            oauth.hasValidAccessToken.mockReturnValue(true);
+            oauth.getAccessToken.mockReturnValue('fresh');
+            resolve();
+          };
+        }),
+    );
+
+    const first = service.validAccessToken();
+    const second = service.refreshAccessToken();
+    await Promise.resolve();
+    finish();
+
+    expect(await first).toBe('fresh');
+    expect(await second).toBe(true);
+    expect(oauth.refreshToken).toHaveBeenCalledOnce();
+  });
+
+  it('starts the login redirect only once', () => {
+    service.login();
+    service.login();
+    expect(oauth.initCodeFlow).toHaveBeenCalledOnce();
+  });
+
   it('delegates login and logout to the OIDC library', () => {
     service.login();
     service.logout();
