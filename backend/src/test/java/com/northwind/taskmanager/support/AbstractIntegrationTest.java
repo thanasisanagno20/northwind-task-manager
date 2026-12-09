@@ -35,9 +35,12 @@ public abstract class AbstractIntegrationTest {
     @MockitoBean
     protected KeycloakAdminClient keycloakAdminClient;
 
+    protected TaskFixtures fixtures;
+
     @BeforeEach
     void resetState() {
         jdbc.execute("truncate table task, app_user restart identity cascade");
+        fixtures = new TaskFixtures(jdbc);
         when(keycloakAdminClient.fetchAssignees()).thenReturn(List.of(
                 TestUser.BOB.asKeycloakUser(), TestUser.CAROL.asKeycloakUser(), TestUser.DAVE.asKeycloakUser()));
     }

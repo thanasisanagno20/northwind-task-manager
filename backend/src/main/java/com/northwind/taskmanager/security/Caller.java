@@ -32,6 +32,10 @@ public record Caller(UUID id, String username, String fullName, Role role) {
                 effectiveRole(authentication.getAuthorities()));
     }
 
+    public boolean isAssigner() {
+        return role == Role.ASSIGNER;
+    }
+
     private static Role effectiveRole(Collection<GrantedAuthority> authorities) {
         Set<String> granted = authorities.stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
         if (granted.contains(Role.ASSIGNER.authority())) {

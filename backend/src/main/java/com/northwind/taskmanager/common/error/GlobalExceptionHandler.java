@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.common.error;
 
+import com.northwind.taskmanager.task.TaskNotFoundException;
 import com.northwind.taskmanager.user.KeycloakUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +13,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(TaskNotFoundException.class)
+    ProblemDetail handleTaskNotFound(TaskNotFoundException exception) {
+        return ProblemType.NOT_FOUND.toProblem(exception.getMessage());
+    }
 
     @ExceptionHandler(KeycloakUnavailableException.class)
     ProblemDetail handleKeycloakUnavailable(KeycloakUnavailableException exception) {

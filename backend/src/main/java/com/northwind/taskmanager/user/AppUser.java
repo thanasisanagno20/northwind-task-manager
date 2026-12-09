@@ -32,6 +32,12 @@ public class AppUser {
         // for JPA
     }
 
+    public AppUser(UUID id, String username, String fullName) {
+        this.id = id;
+        this.username = username;
+        this.fullName = fullName;
+    }
+
     public UUID getId() {
         return id;
     }

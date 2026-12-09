@@ -1,0 +1,64 @@
+package com.northwind.taskmanager.task;
+
+import com.northwind.taskmanager.common.time.BusinessTimeProperties;
+import com.northwind.taskmanager.security.Role;
+import com.northwind.taskmanager.user.AppUser;
+import com.northwind.taskmanager.user.UserRef;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class TaskMapperTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-09T10:15:00Z");
+    private static final AppUser ALICE =
+            new AppUser(UUID.fromString("a11ce000-0000-4000-8000-000000000001"), "alice", "Alice Anderson");
+    private static final AppUser BOB =
+            new AppUser(UUID.fromString("b0b00000-0000-4000-8000-000000000002"), "bob", "Bob Brown");
+
+    private final TaskMapper mapper = new TaskMapper(new OverduePolicy(Clock.fixed(NOW, ZoneOffset.UTC),
+            new BusinessTimeProperties(ZoneId.of("Europe/Athens"))));
+
+    @Test
+    @DisplayName("FR-13/FR-42: summary carries the list columns, overdue flag and the viewer's transitions")
+    void mapsSummary() {
+        Task task = task(LocalDate.of(2026, 12, 8));
+
+        TaskSummary summary = mapper.toSummary(task, Role.ASSIGNEE);
+
+        assertThat(summary).isEqualTo(new TaskSummary(42, "Prepare deck", TaskStatus.TODO, Priority.HIGH,
+                LocalDate.of(2026, 12, 8), true, new UserRef(BOB.getId(), "bob", "Bob Brown"),
+                new UserRef(ALICE.getId(), "alice", "Alice Anderson"), NOW, List.of(TaskStatus.IN_PROGRESS)));
+    }
+
+    @Test
+    @DisplayName("FR-31/FR-42: details add description, update time and version; transitions follow the role")
+    void mapsDetails() {
+        Task task = task(LocalDate.of(2026, 12, 20));
+
+        TaskDetails details = mapper.toDetails(task, Role.ASSIGNER);
+
+        assertThat(details.description()).isEqualTo("Slides for Friday");
+        assertThat(details.updatedAt()).isEqualTo(NOW);
+        assertThat(details.version()).isZero();
+        assertThat(details.overdue()).isFalse();
+        assertThat(details.allowedTransitions())
+                .containsExactly(TaskStatus.IN_PROGRESS, TaskStatus.BLOCKED, TaskStatus.DONE);
+    }
+
+    private static Task task(LocalDate dueDate) {
+        Task task = Task.create("Prepare deck", "Slides for Friday", Priority.HIGH, dueDate, BOB, ALICE, NOW);
+        ReflectionTestUtils.setField(task, "id", 42L);
+        return task;
+    }
+}
