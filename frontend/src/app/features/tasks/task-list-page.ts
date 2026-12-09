@@ -15,7 +15,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Subscription } from 'rxjs';
 import { TaskDetails, TaskFilter, TaskStatus, TaskSummary, UserRef } from '../../core/api/models';
-import { problemMessage, toProblem } from '../../core/api/problem-details';
+import {
+  STATUS_CONFLICT_MESSAGE,
+  isProblemKind,
+  problemMessage,
+  toProblem,
+} from '../../core/api/problem-details';
 import { TaskApi } from '../../core/api/task-api';
 import { UserApi } from '../../core/api/user-api';
 import { AuthService } from '../../core/auth/auth.service';
@@ -200,7 +205,7 @@ export class TaskListPage implements OnInit {
   protected changeStatus(task: TaskSummary, status: TaskStatus): void {
     this.markBusy(task.id, true);
     this.taskApi
-      .changeStatus(task.id, status)
+      .changeStatus(task.id, status, task.version)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -209,7 +214,7 @@ export class TaskListPage implements OnInit {
         },
         error: (error: unknown) => {
           this.markBusy(task.id, false);
-          this.reportRowError(error, 'The status could not be changed.');
+          this.reportRowError(error, 'The status could not be changed.', STATUS_CONFLICT_MESSAGE);
         },
       });
   }
@@ -255,13 +260,14 @@ export class TaskListPage implements OnInit {
    * Explains 404/409 (both mean the row is out of date) and refreshes the list. Other failures
    * (401/403/network/5xx) were already announced by the global error interceptor.
    */
-  private reportRowError(error: unknown, fallback: string): void {
+  private reportRowError(error: unknown, fallback: string, staleMessage?: string): void {
     const problem = toProblem(error);
     if (problem.status === 404) {
       this.notifier.error('This task no longer exists.');
       this.reload();
     } else if (problem.status === 409) {
-      this.notifier.error(problemMessage(problem, fallback));
+      const stale = staleMessage !== undefined && isProblemKind(problem, 'concurrent-modification');
+      this.notifier.error(stale ? staleMessage : problemMessage(problem, fallback));
       this.reload();
     } else if (problem.status === 400) {
       this.notifier.error(problemMessage(problem, fallback));

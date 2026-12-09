@@ -75,10 +75,10 @@ describe('API clients', () => {
       expect(remove.request.method).toBe('DELETE');
       remove.flush(null, { status: 204, statusText: 'No Content' });
 
-      api.changeStatus(42, 'IN_PROGRESS').subscribe();
+      api.changeStatus(42, 'IN_PROGRESS', 7).subscribe();
       const patch = controller.expectOne('/api/tasks/42/status');
       expect(patch.request.method).toBe('PATCH');
-      expect(patch.request.body).toEqual({ status: 'IN_PROGRESS' });
+      expect(patch.request.body).toEqual({ status: 'IN_PROGRESS', version: 7 });
       patch.flush({});
     });
   });

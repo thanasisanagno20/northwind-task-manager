@@ -101,14 +101,39 @@ describe('TaskDetailsDialog', () => {
     expect(select.allowedTransitions()).toEqual(['DONE', 'BLOCKED']);
     select.statusChange.emit('DONE');
 
-    controller
-      .expectOne({ method: 'PATCH', url: '/api/tasks/5/status' })
-      .flush(aTaskDetails({ id: 5, status: 'DONE', allowedTransitions: [] }));
+    const patch = controller.expectOne({ method: 'PATCH', url: '/api/tasks/5/status' });
+    expect(patch.request.body).toEqual({ status: 'DONE', version: 3 });
+    patch.flush(aTaskDetails({ id: 5, status: 'DONE', allowedTransitions: [] }));
     controller.expectOne('/api/tasks/5/history').flush(history);
     await fixture.whenStable();
 
     button('Close').click();
     expect(dialogRef.close).toHaveBeenCalledWith(true);
+  });
+
+  it('shows a clear message on a stale-version 409 and reloads the task', async () => {
+    await open();
+    await loadAll();
+    const select = fixture.debugElement.query(By.directive(StatusSelect))
+      .componentInstance as StatusSelect;
+
+    select.statusChange.emit('DONE');
+    controller.expectOne({ method: 'PATCH', url: '/api/tasks/5/status' }).flush(
+      {
+        type: 'https://northwind.example/problems/concurrent-modification',
+        status: 409,
+        detail: 'Task 5 was modified by someone else. Reload it and try again.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Someone else changed this task. The list was reloaded.',
+    );
+    controller.expectOne('/api/tasks/5').flush(aTaskDetails({ id: 5, version: 4 }));
+    controller.expectOne('/api/tasks/5/history').flush(history);
+    controller.expectOne('/api/tasks/5/comments').flush(comments);
   });
 
   it('adds a trimmed comment and appends it to the thread', async () => {

@@ -49,7 +49,8 @@ export class TaskApi {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
-  changeStatus(id: number, status: TaskStatus): Observable<TaskDetails> {
-    return this.http.patch<TaskDetails>(`${this.baseUrl}/${id}/status`, { status });
+  /** `version` must be the version the user saw; a stale one is answered with 409 (lost-update guard). */
+  changeStatus(id: number, status: TaskStatus, version: number): Observable<TaskDetails> {
+    return this.http.patch<TaskDetails>(`${this.baseUrl}/${id}/status`, { status, version });
   }
 }

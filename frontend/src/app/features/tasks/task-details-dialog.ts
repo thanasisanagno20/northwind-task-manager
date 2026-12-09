@@ -17,7 +17,13 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { CommentApi } from '../../core/api/comment-api';
 import { HistoryApi } from '../../core/api/history-api';
 import { StatusHistoryEntry, TaskComment, TaskDetails, TaskStatus } from '../../core/api/models';
-import { applyProblemToForm, problemMessage, toProblem } from '../../core/api/problem-details';
+import {
+  STATUS_CONFLICT_MESSAGE,
+  applyProblemToForm,
+  isProblemKind,
+  problemMessage,
+  toProblem,
+} from '../../core/api/problem-details';
 import { TaskApi } from '../../core/api/task-api';
 import { OverdueBadge, PriorityBadge } from '../../shared/badges/badges';
 import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
@@ -107,7 +113,7 @@ export class TaskDetailsDialog implements OnInit {
     this.statusPending.set(true);
     this.statusError.set(null);
     this.taskApi
-      .changeStatus(task.id, status)
+      .changeStatus(task.id, status, task.version)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
@@ -122,7 +128,11 @@ export class TaskDetailsDialog implements OnInit {
           if (problem.status === 404) {
             this.markGone();
           } else if (problem.status === 409) {
-            this.statusError.set(problemMessage(problem));
+            this.statusError.set(
+              isProblemKind(problem, 'concurrent-modification')
+                ? STATUS_CONFLICT_MESSAGE
+                : problemMessage(problem),
+            );
             this.changed = true;
             this.load();
           }
