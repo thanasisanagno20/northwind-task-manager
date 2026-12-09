@@ -111,6 +111,19 @@ describe('AuthService', () => {
     expect(oauth.tryLoginCodeFlow).not.toHaveBeenCalled();
   });
 
+  it('removes the iss and session_state callback parameters from the address bar', async () => {
+    const original = location.pathname + location.search + location.hash;
+    history.replaceState(null, '', '/tasks?iss=http%3A%2F%2Fkc%2Frealms%2Fx&session_state=abc&status=TODO');
+    try {
+      await service.init();
+
+      expect(location.pathname).toBe('/tasks');
+      expect(location.search).toBe('?status=TODO');
+    } finally {
+      history.replaceState(null, '', original);
+    }
+  });
+
   it('still becomes ready when the login callback is invalid', async () => {
     oauth.tryLoginCodeFlow.mockRejectedValue(new Error('invalid state'));
 

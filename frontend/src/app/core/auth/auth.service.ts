@@ -101,9 +101,29 @@ export class AuthService {
     } catch {
       // Invalid or replayed callback (e.g. stale `state`): ignore it; the guard starts a fresh login.
     }
+    this.removeCallbackParams();
     this.oauth.setupAutomaticSilentRefresh();
     this.tokenRevision.update((n) => n + 1);
     this.statusState.set('ready');
+  }
+
+  /**
+   * The library strips `code` and `state` from the callback URL, but Keycloak also sends `iss`
+   * (RFC 9207) and `session_state`. Remove them too, so they don't stay in the address bar and
+   * end up in bookmarks or shared links.
+   */
+  private removeCallbackParams(): void {
+    const url = new URL(this.document.location.href);
+    const params = ['iss', 'session_state'].filter((name) => url.searchParams.has(name));
+    if (params.length === 0) {
+      return;
+    }
+    params.forEach((name) => url.searchParams.delete(name));
+    this.document.defaultView?.history.replaceState(
+      this.document.defaultView.history.state,
+      '',
+      url.pathname + url.search + url.hash,
+    );
   }
 
   hasValidAccessToken(): boolean {
