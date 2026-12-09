@@ -1,25 +1,32 @@
+<!-- Title: the task's title once loaded ("?." is safe while task() is still null), otherwise a placeholder. -->
 <h2 mat-dialog-title>{{ task()?.title ?? 'Task details' }}</h2>
 
 <mat-dialog-content>
+  <!-- Progress bar while the task is being fetched. -->
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading task details" />
   }
 
+  <!-- The task itself could not be loaded (or is gone). role="alert" makes screen readers announce it. -->
   @if (loadError(); as message) {
     <div class="error-box" role="alert">
       <p>{{ message }}</p>
+      <!-- A retry makes sense unless the task no longer exists. -->
       @if (!gone()) {
         <button mat-stroked-button type="button" (click)="load()">Try again</button>
       }
     </div>
   }
 
+  <!-- Everything below needs a loaded task; "as task" names the unwrapped value. -->
   @if (task(); as task) {
     <section aria-label="Task">
+      <!-- dl/dt/dd = a list of label/value pairs, the semantic HTML for "facts about something". -->
       <dl class="facts">
         <div>
           <dt>Status</dt>
           <dd>
+            <!-- The same status dropdown as in the table; the dialog performs the change itself. -->
             <app-status-select
               [status]="task.status"
               [allowedTransitions]="task.allowedTransitions"
@@ -37,6 +44,7 @@
           <dt>Due date</dt>
           <dd class="due">
             <time [attr.datetime]="task.dueDate">{{ task.dueDate | dueDate }}</time>
+            <!-- Overdue flag as computed by the backend. -->
             @if (task.overdue) {
               <app-overdue-badge />
             }
@@ -60,11 +68,13 @@
         </div>
       </dl>
 
+      <!-- Why a status change failed (for example because someone else changed the task). -->
       @if (statusError(); as message) {
         <p class="error-box" role="alert">{{ message }}</p>
       }
 
       <h3>Description</h3>
+      <!-- Plain-text interpolation: HTML typed by a user is displayed as text, never executed. -->
       @if (task.description) {
         <p class="description">{{ task.description }}</p>
       } @else {
@@ -72,8 +82,10 @@
       }
     </section>
 
+    <!-- aria-labelledby names this region by its heading. -->
     <section aria-labelledby="history-heading">
       <h3 id="history-heading">Status history</h3>
+      <!-- Three outcomes: the history failed to load, it is empty, or it has entries. A failure here never hides the task. -->
       @if (historyError()) {
         <div class="section-error" role="alert">
           <p>The status history could not be loaded.</p>
@@ -82,10 +94,13 @@
       } @else if (history().length === 0) {
         <p class="muted">No status changes yet.</p>
       } @else {
+        <!-- An ordered list (ol): the order of entries matters. -->
         <ol class="timeline">
+          <!-- track entry.id: Angular identifies each entry by its id. -->
           @for (entry of history(); track entry.id) {
             <li>
               <span class="change">
+                <!-- The first entry has no previous status: it is the creation. -->
                 @if (entry.fromStatus) {
                   {{ entry.fromStatus | statusLabel }} → {{ entry.toStatus | statusLabel }}
                 } @else {
@@ -106,6 +121,7 @@
 
     <section aria-labelledby="comments-heading">
       <h3 id="comments-heading">Comments</h3>
+      <!-- Same three outcomes as the history. -->
       @if (commentsError()) {
         <div class="section-error" role="alert">
           <p>The comments could not be loaded.</p>
@@ -123,12 +139,14 @@
                   comment.createdAt | date: 'd MMM y, HH:mm'
                 }}</time>
               </div>
+              <!-- Comment text is shown as plain text, so it cannot inject HTML or scripts. -->
               <p class="body">{{ comment.body }}</p>
             </li>
           }
         </ul>
       }
 
+      <!-- New comment form: validated like the backend, submitted with Enter-free button (textarea keeps Enter for new lines). -->
       <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="comment-form" novalidate>
         @if (commentError(); as message) {
           <p class="error-box" role="alert">{{ message }}</p>
@@ -141,6 +159,7 @@
           </mat-hint>
           <mat-error>{{ error(commentForm.controls.body, 'Comment') }}</mat-error>
         </mat-form-field>
+        <!-- Disabled while a comment is being sent, so it cannot be posted twice. -->
         <button mat-stroked-button type="submit" [disabled]="posting()">Add comment</button>
       </form>
     </section>
@@ -148,5 +167,6 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
+  <!-- close() returns whether the task changed, so the list refreshes only when needed. -->
   <button mat-button type="button" (click)="close()">Close</button>
 </mat-dialog-actions>

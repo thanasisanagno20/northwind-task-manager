@@ -8,8 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+// Reactive forms: the form's structure and rules live in code (FormGroup/FormControl), not in the template.
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+// MatDialogRef lets the dialog close itself and return a value to whoever opened it.
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -44,6 +46,7 @@ import {
 
 /** Opens the dialog for a new task, or for editing the task with `taskId`. */
 export interface TaskFormDialogData {
+  // Present: edit this task. Absent: create a new one.
   readonly taskId?: number;
 }
 
@@ -66,31 +69,42 @@ export interface TaskFormDialogData {
     PriorityLabelPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Template and styles live in their own files (this component is bigger than the others).
   templateUrl: './task-form-dialog.html',
   styleUrl: './task-form-dialog.scss',
 })
 export class TaskFormDialog implements OnInit {
+  // Input passed by the page that opened the dialog.
   private readonly data = inject<TaskFormDialogData>(MAT_DIALOG_DATA);
+  // Used to close the dialog and hand back the saved task.
   private readonly dialogRef = inject<MatDialogRef<TaskFormDialog, TaskDetails>>(MatDialogRef);
   private readonly taskApi = inject(TaskApi);
   private readonly userApi = inject(UserApi);
   private readonly destroyRef = inject(DestroyRef);
 
+  // Edit mode or create mode.
   protected readonly isEdit = this.data.taskId !== undefined;
+  // Options of the priority dropdown.
   protected readonly priorities: readonly Priority[] = PRIORITIES;
+  // Character limits shown in the counters (same numbers as the backend).
   protected readonly titleMax = TASK_LIMITS.titleMax;
   protected readonly descriptionMax = TASK_LIMITS.descriptionMax;
 
+  // People who can be assigned (loaded from the API).
   protected readonly assignees = signal<readonly UserRef[]>([]);
+  // True if that list could not be loaded.
   protected readonly assigneesUnavailable = signal(false);
   /** Assignee of the edited task, kept selectable even if the assignee list no longer has it. */
   private readonly currentAssignee = signal<UserRef | null>(null);
+  // Dropdown options: the loaded list, plus the task's current assignee if the list lacks them.
   protected readonly assigneeOptions = computed(() => {
     const list = this.assignees();
     const current = this.currentAssignee();
     return current && !list.some((a) => a.id === current.id) ? [current, ...list] : list;
   });
+  // True while the task to edit is being fetched.
   protected readonly loadingTask = signal(false);
+  // True while Save is in flight.
   protected readonly saving = signal(false);
   /** Message shown above the form (not tied to one field). */
   protected readonly formError = signal<string | null>(null);
@@ -100,8 +114,10 @@ export class TaskFormDialog implements OnInit {
   protected readonly gone = signal(false);
   /** Set when loading the task to edit failed for a reason other than 404; offers a retry. */
   protected readonly loadFailed = signal(false);
+  // The version of the task as loaded; sent back on save so the server can detect concurrent edits.
   private readonly version = signal<number | null>(null);
 
+  // Anything in flight: used to show the progress bar and block Save.
   protected readonly busy = computed(() => this.loadingTask() || this.saving());
   /**
    * Saving needs a loaded version in edit mode: without it the dialog must not save at all,
@@ -112,26 +128,34 @@ export class TaskFormDialog implements OnInit {
       !this.busy() && !this.gone() && !this.conflict() && (!this.isEdit || this.version() !== null),
   );
 
+  // The form model. nonNullable: true means reset() returns to '' instead of null.
   protected readonly form = new FormGroup({
+    // Required, not only spaces, at most 200 characters after trimming (mirrors the backend).
     title: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, notBlank, maxTrimmedLength(TASK_LIMITS.titleMax)],
     }),
+    // Optional, at most 5000 characters.
     description: new FormControl('', {
       nonNullable: true,
       validators: [maxTrimmedLength(TASK_LIMITS.descriptionMax)],
     }),
+    // Defaults to MEDIUM.
     priority: new FormControl<Priority>('MEDIUM', {
       nonNullable: true,
       validators: [Validators.required],
     }),
+    // A real YYYY-MM-DD date.
     dueDate: new FormControl('', { nonNullable: true, validators: [Validators.required, isoDate] }),
+    // The chosen assignee's id.
     assigneeId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
+  // Helper functions exposed to the template (error message of a control, character count).
   protected readonly error = controlError;
   protected readonly length = trimmedLength;
 
+  // Runs when the dialog opens: always load the assignees; in edit mode also load the task.
   ngOnInit(): void {
     this.loadAssignees();
     if (this.isEdit) {
@@ -148,19 +172,25 @@ export class TaskFormDialog implements OnInit {
   }
 
   protected save(): void {
+    // Mark every field as touched so all validation messages become visible.
     this.form.markAllAsTouched();
+    // Do nothing if the form is invalid or saving is currently not allowed.
     if (this.form.invalid || !this.canSave()) {
       return;
     }
     const request = this.toRequest();
     const taskId = this.data.taskId;
     const version = this.version();
+    // The request to send, chosen by mode (an Observable is not sent until someone subscribes).
     let save$: Observable<TaskDetails>;
     if (taskId === undefined) {
+      // Create mode.
       save$ = this.taskApi.create(request);
     } else if (version !== null) {
+      // Edit mode: include the version we loaded.
       save$ = this.taskApi.update(taskId, { ...request, version });
     } else {
+      // Edit mode without a loaded version: never fall back to creating a task.
       return;
     }
     this.saving.set(true);
@@ -168,6 +198,7 @@ export class TaskFormDialog implements OnInit {
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (task) => {
         this.saving.set(false);
+        // Closing with the saved task tells the page to show a success message and reload.
         this.dialogRef.close(task);
       },
       error: (error: unknown) => {
@@ -179,6 +210,7 @@ export class TaskFormDialog implements OnInit {
 
   /** Trimmed values as the contract expects them; a blank description is sent as `null`. */
   private toRequest(): CreateTaskRequest {
+    // getRawValue includes every control, even disabled ones.
     const value = this.form.getRawValue();
     const description = value.description.trim();
     return {
@@ -190,23 +222,29 @@ export class TaskFormDialog implements OnInit {
     };
   }
 
+  // Translates a failed save into something the user can act on.
   private handleSaveError(problem: ProblemDetail): void {
+    // 400: the server found invalid fields; show each message next to its field.
     if (problem.status === 400) {
       const unmatched = applyProblemToForm(this.form, problem);
       this.formError.set(
         unmatched.length > 0 ? unmatched.join(' ') : 'Please correct the highlighted fields.',
       );
+    // 409 concurrent-modification: someone saved a newer version first; offer to reload.
     } else if (problem.status === 409 && isProblemKind(problem, 'concurrent-modification')) {
       this.conflict.set(true);
       this.formError.set(
         'Someone else changed this task while you were editing it. Reload to get the latest ' +
           'version; your unsaved changes will be replaced.',
       );
+    // 404: the task was deleted meanwhile.
     } else if (problem.status === 404) {
       this.gone.set(true);
       this.formError.set('This task no longer exists.');
+    // 503: Keycloak could not confirm the assignee.
     } else if (problem.status === 503) {
       this.formError.set('The assignee list is unavailable right now. Please try again later.');
+    // Other client errors: show the server's explanation (403 was already announced globally).
     } else if (problem.status >= 400 && problem.status < 500 && problem.status !== 403) {
       this.formError.set(problemMessage(problem));
     } else {
@@ -215,6 +253,7 @@ export class TaskFormDialog implements OnInit {
     }
   }
 
+  // Loads the assignee dropdown options.
   private loadAssignees(): void {
     this.userApi
       .assignees()
@@ -225,8 +264,10 @@ export class TaskFormDialog implements OnInit {
       });
   }
 
+  // Loads the task being edited (and its current version).
   private loadTask(): void {
     const taskId = this.data.taskId;
+    // Nothing to load in create mode.
     if (taskId === undefined) {
       return;
     }
@@ -241,6 +282,7 @@ export class TaskFormDialog implements OnInit {
         },
         error: (error: unknown) => {
           const problem = toProblem(error);
+          // 404 means it is gone for good; anything else may work on retry.
           if (problem.status === 404) {
             this.gone.set(true);
             this.formError.set('This task no longer exists.');
@@ -253,8 +295,10 @@ export class TaskFormDialog implements OnInit {
       });
   }
 
+  // Copies a loaded task into the form and remembers its version.
   private fill(task: TaskDetails): void {
     this.version.set(task.version);
+    // reset() sets all values at once and clears the touched/dirty state.
     this.form.reset({
       title: task.title,
       description: task.description ?? '',
@@ -262,6 +306,7 @@ export class TaskFormDialog implements OnInit {
       dueDate: task.dueDate,
       assigneeId: task.assignee.id,
     });
+    // Remember the assignee so the dropdown can show them even if they are not in the loaded list.
     this.currentAssignee.set(task.assignee);
   }
 }

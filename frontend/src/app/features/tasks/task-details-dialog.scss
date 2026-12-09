@@ -1,24 +1,31 @@
+/* Styles of the task details dialog (nested SCSS blocks apply only inside their parent). */
+
+/* Section headings ("Description", "Status history", "Comments"). */
 h3 {
   font: var(--mat-sys-title-medium);
   margin: 20px 0 8px;
 }
 
+/* The facts (status, priority, ...) form a responsive grid: as many 180px+ columns as fit. */
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 12px 24px;
   margin: 0;
 
+  /* dt = the label of a fact (small grey text). */
   dt {
     font: var(--mat-sys-label-medium);
     color: var(--mat-sys-on-surface-variant);
   }
 
+  /* dd = the value of a fact; the browser's default left indent is removed. */
   dd {
     margin: 4px 0 0;
   }
 }
 
+/* Due date and the overdue badge in one row, wrapping if needed. */
 .due {
   display: flex;
   align-items: center;
@@ -26,6 +33,7 @@ h3 {
   gap: 8px;
 }
 
+/* User-written text: keep its line breaks and break very long words so they cannot widen the dialog. */
 .description,
 .body {
   white-space: pre-wrap;
@@ -33,10 +41,12 @@ h3 {
   margin: 0;
 }
 
+/* Greyed text for "nothing here" messages. */
 .muted {
   color: var(--mat-sys-on-surface-variant);
 }
 
+/* The history list: no bullets, a vertical line on the left like a timeline. */
 .timeline {
   list-style: none;
   margin: 0;
@@ -48,6 +58,7 @@ h3 {
   }
 }
 
+/* The comment list: no bullets, a thin separator under each comment. */
 .comments {
   list-style: none;
   margin: 0 0 12px;
@@ -59,6 +70,7 @@ h3 {
   }
 }
 
+/* "Author, date" line: small grey text. */
 .meta {
   display: flex;
   gap: 8px;
@@ -67,20 +79,24 @@ h3 {
   color: var(--mat-sys-on-surface-variant);
 }
 
+/* The status change text takes its own line above the meta line. */
 .change {
   display: block;
 }
 
+/* The add-comment form: a vertical stack with the button on the left. */
 .comment-form {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 
+/* Full-width field. */
 .full {
   width: 100%;
 }
 
+/* Error text of a failed history/comments section. */
 .section-error {
   color: var(--mat-sys-error);
 
@@ -89,6 +105,7 @@ h3 {
   }
 }
 
+/* Red message box used for load, status and comment errors. */
 .error-box {
   padding: 8px 12px;
   border-radius: 8px;
