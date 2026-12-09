@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.common.error;
 
+import com.northwind.taskmanager.task.InvalidStatusTransitionException;
 import com.northwind.taskmanager.task.StaleTaskVersionException;
 import com.northwind.taskmanager.task.TaskNotFoundException;
 import com.northwind.taskmanager.user.KeycloakUnavailableException;
@@ -25,6 +26,14 @@ class GlobalExceptionHandler {
     @ExceptionHandler(TaskNotFoundException.class)
     ProblemDetail handleTaskNotFound(TaskNotFoundException exception) {
         return ProblemType.NOT_FOUND.toProblem(exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    ProblemDetail handleInvalidTransition(InvalidStatusTransitionException exception) {
+        ProblemDetail problem = ProblemType.INVALID_STATUS_TRANSITION.toProblem(exception.getMessage());
+        problem.setProperty("currentStatus", exception.getCurrentStatus());
+        problem.setProperty("allowedTransitions", exception.getAllowedTransitions());
+        return problem;
     }
 
     @ExceptionHandler(StaleTaskVersionException.class)

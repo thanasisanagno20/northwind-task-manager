@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+import com.northwind.taskmanager.security.Role;
 import com.northwind.taskmanager.user.AppUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -98,6 +99,20 @@ public class Task {
         this.priority = priority;
         this.dueDate = dueDate;
         this.assignee = assignee;
+        this.updatedAt = now;
+    }
+
+    /**
+     * Moves the task to {@code target} if the state machine allows it for {@code role} (ADR-006). Same-status
+     * requests are refused too, so a blind retry after a lost response is reported instead of silently accepted.
+     *
+     * @throws InvalidStatusTransitionException naming the current status and the allowed targets
+     */
+    public void changeStatus(TaskStatus target, Role role, Instant now) {
+        if (!TaskStatus.canTransition(status, target, role)) {
+            throw new InvalidStatusTransitionException(status, target, TaskStatus.allowedTransitions(status, role));
+        }
+        this.status = target;
         this.updatedAt = now;
     }
 

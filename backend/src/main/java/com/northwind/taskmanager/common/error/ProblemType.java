@@ -15,6 +15,7 @@ public enum ProblemType {
     UNAUTHENTICATED("unauthenticated", "Unauthenticated", HttpStatus.UNAUTHORIZED),
     FORBIDDEN("forbidden", "Forbidden", HttpStatus.FORBIDDEN),
     NOT_FOUND("not-found", "Not found", HttpStatus.NOT_FOUND),
+    INVALID_STATUS_TRANSITION("invalid-status-transition", "Invalid status transition", HttpStatus.CONFLICT),
     CONCURRENT_MODIFICATION("concurrent-modification", "Concurrent modification", HttpStatus.CONFLICT),
     KEYCLOAK_UNAVAILABLE("keycloak-unavailable", "Keycloak unavailable", HttpStatus.SERVICE_UNAVAILABLE);
 

@@ -93,6 +93,20 @@ public class TaskService {
         return taskMapper.toDetails(task, caller.role());
     }
 
+    /**
+     * Changes the status of a task (FR-26, FR-32). Ownership is checked before the transition, so an assignee aiming
+     * at a foreign task gets 404 and never learns that task's status from a 409 (check order in architecture.md §6).
+     * The version is bumped, so an edit form opened before the change gets 409 on save.
+     */
+    @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
+    @Transactional
+    public TaskDetails changeStatus(long taskId, ChangeStatusRequest request, Caller caller) {
+        Task task = findAccessible(taskId, caller);
+        task.changeStatus(request.status(), caller.role(), now());
+        taskRepository.flush();
+        return taskMapper.toDetails(task, caller.role());
+    }
+
     /** Deletes a task; its history and comments go with it through the database cascade (FR-23, A-09). */
     @PreAuthorize("hasRole('ASSIGNER')")
     @Transactional

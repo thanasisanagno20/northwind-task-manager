@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -51,6 +52,11 @@ class TaskController {
     @PutMapping("/{id}")
     TaskDetails update(@PathVariable long id, @Valid @RequestBody UpdateTaskRequest request, Caller caller) {
         return taskService.update(id, request, caller);
+    }
+
+    @PatchMapping("/{id}/status")
+    TaskDetails changeStatus(@PathVariable long id, @Valid @RequestBody ChangeStatusRequest request, Caller caller) {
+        return taskService.changeStatus(id, request, caller);
     }
 
     @DeleteMapping("/{id}")
