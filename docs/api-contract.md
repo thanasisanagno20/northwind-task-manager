@@ -24,6 +24,7 @@ Agreed contract between frontend and backend. Once the backend exposes OpenAPI, 
 // TaskSummary  (list rows)
 {
   "id": 42,
+  "version": 3,                         // optimistic lock; send it back on PUT and PATCH status
   "title": "Prepare sprint review deck",
   "status": "IN_PROGRESS",
   "priority": "HIGH",
@@ -101,11 +102,14 @@ Roles: **assigner**. Deletes the task with its history and comments. No version 
 ### `PATCH /api/tasks/{id}/status`
 Roles: assigner (any transition), assignee (own tasks, allowed transitions only).
 ```json
-{ "status": "IN_PROGRESS" }
+{ "status": "IN_PROGRESS", "version": 3 }
 ```
-- 200 `TaskDetails` · 400 missing/invalid status · 401 · 404 · 409 transition not allowed (problem type
+`version` is required, like on PUT: the status change is applied only if nobody changed the task since the caller
+loaded it (otherwise a stale screen would silently overwrite a newer change).
+Check order: 401 → 403 → 400 → 404 → 409 stale `version` → 409 transition.
+- 200 `TaskDetails` · 400 missing/invalid status or missing `version` · 401 · 404 · 409 transition not allowed (problem type
   `invalid-status-transition`, `detail` names current status and allowed targets; same status counts as not allowed,
-  so a blind retry after a lost response also gets 409) · 409 `concurrent-modification`.
+  so a blind retry after a lost response also gets 409) · 409 `concurrent-modification` (stale `version`).
 - PATCH with plain `application/json` is deliberate: the body is a command on a sub-resource, not a merge patch.
 
 ### `GET /api/tasks/{id}/history`

@@ -141,7 +141,8 @@ Original analysis:
 - **Consequences:** least privilege holds, and no realm change is needed. The 1 + N calls are fine for a team of this
   size with a 60 s cache. A directory of thousands of users would need Option C, or a user-federation/event listener
   that keeps a local copy. Only direct realm-role mappings count; a role granted through a composite role or group is
-  not seen.
+  not seen. The listing is paginated (`app.keycloak.page-size` 100, `app.keycloak.max-users` 1000; a warning is
+  logged if the ceiling truncates it).
 
 ## ADR-019 No committed secrets; dev-mode Keycloak and plain HTTP are conscious demo choices — *Accepted*
 - **Context:** A review found plaintext credentials (user passwords, client secret, database passwords) in the realm
