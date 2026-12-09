@@ -27,6 +27,23 @@ spring:
       connect-timeout: 2s
       read-timeout: 5s
 
+springdoc:
+  # OpenAPI at /v3/api-docs and Swagger UI at /swagger-ui.html; APP_API_DOCS_ENABLED=false turns both off.
+  api-docs:
+    enabled: ${APP_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${APP_API_DOCS_ENABLED:true}
+    path: /swagger-ui.html
+    # Log in through Keycloak with Authorization Code + PKCE as the public client task-manager-swagger; its only
+    # redirect URI is http://localhost:8081/swagger-ui/oauth2-redirect.html.
+    oauth:
+      client-id: task-manager-swagger
+      use-pkce-with-authorization-code-grant: true
+      scopes: openid
+  # Error responses are documented per operation by OpenApiConfig, not derived from every @ExceptionHandler.
+  override-with-generic-response: false
+  paths-to-match: /api/**
+
 management:
   endpoints:
     web:

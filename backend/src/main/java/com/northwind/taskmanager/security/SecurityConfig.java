@@ -45,6 +45,9 @@ class SecurityConfig {
                         // Let container error dispatches render their real status instead of a blanket 403.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // API description and Swagger UI are public; the API calls made from Swagger UI are not.
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+                                "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tasks").hasRole(ASSIGNER)
                         .requestMatchers(HttpMethod.PUT, "/api/tasks/*").hasRole(ASSIGNER)
                         .requestMatchers(HttpMethod.DELETE, "/api/tasks/*").hasRole(ASSIGNER)
