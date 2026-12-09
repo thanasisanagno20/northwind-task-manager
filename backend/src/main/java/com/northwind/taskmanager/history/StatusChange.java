@@ -3,6 +3,7 @@ package com.northwind.taskmanager.history;
 import com.northwind.taskmanager.task.Task;
 import com.northwind.taskmanager.task.TaskStatus;
 import com.northwind.taskmanager.user.AppUser;
+// JPA mapping annotations (same meaning as in the Task entity).
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,26 +26,32 @@ import java.time.Instant;
 @Table(name = "task_status_history")
 public class StatusChange {
 
+    // Auto-generated primary key.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // The task this entry belongs to. updatable=false: an entry can never be moved to another task.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "task_id", nullable = false, updatable = false)
     private Task task;
 
+    // Status before the change; null for the very first entry (the task was just created).
     @Enumerated(EnumType.STRING)
     @Column(name = "from_status", length = 16, updatable = false)
     private TaskStatus fromStatus;
 
+    // Status after the change.
     @Enumerated(EnumType.STRING)
     @Column(name = "to_status", nullable = false, length = 16, updatable = false)
     private TaskStatus toStatus;
 
+    // Who made the change.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "changed_by_id", nullable = false, updatable = false)
     private AppUser changedBy;
 
+    // When the change happened.
     @Column(name = "changed_at", nullable = false, updatable = false)
     private Instant changedAt;
 
@@ -52,6 +59,7 @@ public class StatusChange {
         // for JPA
     }
 
+    // Private: instances are created only through the two named factories below.
     private StatusChange(Task task, TaskStatus fromStatus, TaskStatus toStatus, AppUser changedBy, Instant changedAt) {
         this.task = task;
         this.fromStatus = fromStatus;
@@ -62,9 +70,11 @@ public class StatusChange {
 
     /** The first entry of every task: it came into existence in {@link Task#getStatus() its initial status}. */
     public static StatusChange creation(Task task, AppUser creator, Instant at) {
+        // from = null, to = the task's current (initial) status.
         return new StatusChange(task, null, task.getStatus(), creator, at);
     }
 
+    // A real change; call it AFTER the task's status was updated, because "to" is read from the task.
     public static StatusChange transition(Task task, TaskStatus from, AppUser changedBy, Instant at) {
         return new StatusChange(task, from, task.getStatus(), changedBy, at);
     }

@@ -32,19 +32,24 @@ public class CommentService {
         this.clock = clock;
     }
 
+    // Lists the comments of a task the caller may see.
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
     @Transactional(readOnly = true)
     public List<Comment> commentsOn(long taskId, Caller caller) {
+        // Same visibility rule as for the task (404 when not allowed).
         taskAccess.require(taskId, caller);
         return commentRepository.findByTaskIdOrderByCreatedAtAscIdAsc(taskId).stream()
                 .map(Comment::from)
                 .toList();
     }
 
+    // Adds a comment written by the caller to a task the caller may see.
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
     @Transactional
     public Comment add(long taskId, AddCommentRequest request, Caller caller) {
         Task task = taskAccess.require(taskId, caller);
+        // The author and time come from the server, never from the request body.
+        // Truncating to milliseconds keeps the created value equal to what a later read returns.
         TaskComment comment = new TaskComment(task, userRepository.getReferenceById(caller.id()), request.body(),
                 clock.instant().truncatedTo(ChronoUnit.MILLIS));
         return Comment.from(commentRepository.save(comment));

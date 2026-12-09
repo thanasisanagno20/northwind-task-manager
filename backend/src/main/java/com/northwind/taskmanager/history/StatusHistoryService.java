@@ -27,6 +27,7 @@ public class StatusHistoryService {
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
     @Transactional(readOnly = true)
     public List<StatusHistoryEntry> historyOf(long taskId, Caller caller) {
+        // Throws "not found" if the task is missing or not visible; the result itself is not needed.
         taskAccess.require(taskId, caller);
         return repository.findByTaskIdOrderByChangedAtAscIdAsc(taskId).stream()
                 .map(StatusHistoryEntry::from)

@@ -20,21 +20,26 @@ import java.time.Instant;
 @Table(name = "task_comment")
 public class TaskComment {
 
+    // Auto-generated primary key.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // The task commented on (fixed once written).
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "task_id", nullable = false, updatable = false)
     private Task task;
 
+    // Who wrote it (fixed once written).
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false, updatable = false)
     private AppUser author;
 
+    // The text; updatable=false because comments cannot be edited.
     @Column(nullable = false, length = TaskLimits.COMMENT_MAX, updatable = false)
     private String body;
 
+    // When it was written.
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

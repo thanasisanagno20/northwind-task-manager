@@ -9,6 +9,7 @@ import java.time.Instant;
 public record StatusHistoryEntry(long id, TaskStatus fromStatus, TaskStatus toStatus, UserRef changedBy,
                                  Instant changedAt) {
 
+    // Entity -> response object.
     static StatusHistoryEntry from(StatusChange change) {
         return new StatusHistoryEntry(change.getId(), change.getFromStatus(), change.getToStatus(),
                 UserRef.from(change.getChangedBy()), change.getChangedAt());

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// Exposes the read-only history of a task.
 @RestController
 class StatusHistoryController {
 
@@ -16,6 +17,7 @@ class StatusHistoryController {
         this.historyService = historyService;
     }
 
+    // GET /api/tasks/42/history
     @GetMapping("/api/tasks/{id}/history")
     List<StatusHistoryEntry> history(@PathVariable long id, Caller caller) {
         return historyService.historyOf(id, caller);

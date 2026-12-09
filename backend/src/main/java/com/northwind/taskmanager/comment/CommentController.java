@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// All comment endpoints sit under a task: /api/tasks/{id}/comments.
 @RestController
 @RequestMapping("/api/tasks/{id}/comments")
 class CommentController {
@@ -23,12 +24,14 @@ class CommentController {
         this.commentService = commentService;
     }
 
+    // GET: all comments of the task, oldest first.
     @GetMapping
     List<Comment> list(@PathVariable long id, Caller caller) {
         return commentService.commentsOn(id, caller);
     }
 
     /** 201 without a Location header: comments have no individual resource to point to. */
+    // POST: add a comment; answers 201 Created with the new comment as body.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Comment add(@PathVariable long id, @Valid @RequestBody AddCommentRequest request, Caller caller) {
