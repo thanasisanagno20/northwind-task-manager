@@ -24,6 +24,7 @@ import {
   problemMessage,
   toProblem,
 } from '../../core/api/problem-details';
+import { TASK_LIMITS } from '../../core/api/task-limits';
 import { TaskApi } from '../../core/api/task-api';
 import { OverdueBadge, PriorityBadge } from '../../shared/badges/badges';
 import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
@@ -34,8 +35,6 @@ import { controlError, maxTrimmedLength, notBlank, trimmedLength } from './task-
 export interface TaskDetailsDialogData {
   readonly taskId: number;
 }
-
-export const COMMENT_MAX = 2000;
 
 /**
  * Read view of one task (FR-31) with its status history and comment thread (P5.7). Status can be
@@ -84,11 +83,11 @@ export class TaskDetailsDialog implements OnInit {
   protected readonly posting = signal(false);
   protected readonly commentError = signal<string | null>(null);
 
-  protected readonly commentMax = COMMENT_MAX;
+  protected readonly commentMax = TASK_LIMITS.commentMax;
   protected readonly commentForm = new FormGroup({
     body: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, notBlank, maxTrimmedLength(COMMENT_MAX)],
+      validators: [Validators.required, notBlank, maxTrimmedLength(TASK_LIMITS.commentMax)],
     }),
   });
   protected readonly error = controlError;
