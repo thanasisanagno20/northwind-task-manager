@@ -46,6 +46,10 @@ public final class TaskFixtures {
         return TaskStatus.valueOf(jdbc.queryForObject("select status from task where id = ?", String.class, taskId));
     }
 
+    public long versionOf(long taskId) {
+        return jdbc.queryForObject("select version from task where id = ?", Long.class, taskId);
+    }
+
     public void insertUser(TestUser user) {
         jdbc.update("insert into app_user (id, username, full_name) values (?, ?, ?) on conflict (id) do nothing",
                 user.id(), user.username(), user.fullName());

@@ -144,7 +144,7 @@ class ProblemDetailIntegrationTest extends AbstractIntegrationTest {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.DONE);
 
         mockMvc.perform(patch("/api/tasks/{id}/status", id).with(TestUser.BOB.token())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"TODO\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"TODO\",\"version\":0}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value(PROBLEMS + "invalid-status-transition"))

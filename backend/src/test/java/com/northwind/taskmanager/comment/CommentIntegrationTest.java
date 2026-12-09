@@ -90,7 +90,7 @@ class CommentIntegrationTest extends AbstractIntegrationTest {
     void commentsAndHistoryAreDeletedWithTask() throws Exception {
         addComment(TestUser.BOB, bobsTask, "\"On it\"").andExpect(status().isCreated());
         mockMvc.perform(patch("/api/tasks/{id}/status", bobsTask).with(TestUser.BOB.token())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\",\"version\":0}"))
                 .andExpect(status().isOk());
 
         mockMvc.perform(delete("/api/tasks/{id}", bobsTask).with(TestUser.ALICE.token()))

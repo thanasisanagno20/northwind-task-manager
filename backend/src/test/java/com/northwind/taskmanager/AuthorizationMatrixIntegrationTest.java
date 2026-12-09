@@ -132,7 +132,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
             long carolsDoneTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.DONE);
 
             mockMvc.perform(patch("/api/tasks/{id}/status", carolsDoneTask).with(TestUser.BOB.token())
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"TODO\"}"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"TODO\",\"version\":0}"))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.currentStatus").doesNotExist())
                     .andExpect(jsonPath("$.allowedTransitions").doesNotExist());
@@ -212,7 +212,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
                         .content(updateBody(currentAssignee, 0));
                 case DELETE_TASK -> delete("/api/tasks/{id}", taskId);
                 case CHANGE_STATUS -> patch("/api/tasks/{id}/status", taskId).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"IN_PROGRESS\"}");
+                        .content("{\"status\":\"IN_PROGRESS\",\"version\":0}");
                 case GET_HISTORY -> get("/api/tasks/{id}/history", taskId);
                 case LIST_COMMENTS -> get("/api/tasks/{id}/comments", taskId);
                 case ADD_COMMENT -> post("/api/tasks/{id}/comments", taskId).contentType(MediaType.APPLICATION_JSON)

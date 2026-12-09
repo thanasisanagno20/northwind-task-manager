@@ -50,7 +50,7 @@ class StatusHistoryAtomicityIntegrationTest extends AbstractIntegrationTest {
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
 
         mockMvc.perform(patch("/api/tasks/{id}/status", id).with(TestUser.BOB.token())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\",\"version\":0}"))
                 .andExpect(status().isInternalServerError());
 
         assertThat(fixtures.statusOf(id)).isEqualTo(TaskStatus.TODO);

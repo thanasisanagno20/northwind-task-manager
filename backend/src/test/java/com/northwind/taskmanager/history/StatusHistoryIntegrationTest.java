@@ -99,7 +99,8 @@ class StatusHistoryIntegrationTest extends AbstractIntegrationTest {
 
     private ResultActions changeStatus(TestUser user, long id, String target) throws Exception {
         return mockMvc.perform(patch("/api/tasks/{id}/status", id).with(user.token())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"%s\"}".formatted(target)));
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"%s\",\"version\":%d}".formatted(target, fixtures.versionOf(id))));
     }
 
     private ResultActions history(TestUser user, long id) throws Exception {
