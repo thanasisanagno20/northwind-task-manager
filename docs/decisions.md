@@ -113,6 +113,19 @@ Original analysis:
 - **Alternatives:** angular-oauth2-oidc (named in the brief; fine but slower release cadence); keycloak-angular
   (couples the SPA to Keycloak, supports only the latest Angular major).
 
+## ADR-018 Listing assignees with a least-privilege service account — *Proposed, awaiting product-owner decision*
+- **Context (verified at runtime, P2.3):** Keycloak 26.8 admin tokens need the `kc-admin-api` client scope (audience =
+  admin API URL); added to `task-manager-backend`. With only `realm-management/view-users`, the service account can call
+  `GET /users` and `GET /users/{id}/role-mappings/realm` (200) but **not** `GET /roles/assignee/users` (403): that endpoint
+  also requires `view-realm`.
+- **Option A (recommended): keep `view-users` only.** List realm users (`briefRepresentation=true`, `max` set) and keep
+  those whose realm role mappings contain `assignee`: 1 + N admin calls (N ≈ 15), cached for 60 s.
+- **Option B:** grant `view-realm` as well and call `GET /roles/assignee/users` (one call; the endpoint named in the
+  brief), at the cost of letting the backend read realm configuration (roles, flows, identity-provider settings).
+- **Option C:** model assignees as a Keycloak group whose members get the role; `GET /groups/{id}/members` works with
+  `view-users`, but it adds a second concept users must maintain.
+- **Interim:** the realm grants only `view-users` (Option A) until decided.
+
 ## ADR-017 Smaller research-driven choices — *Accepted*
 - PostgreSQL stays on 17 (`postgres:17.12-alpine`) as the brief requires; 18 offers nothing this app needs.
 - Frontend runtime image `nginxinc/nginx-unprivileged:1.30.6-alpine`: non-root by design, as the brief requires.
