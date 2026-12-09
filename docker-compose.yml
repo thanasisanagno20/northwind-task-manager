@@ -18,9 +18,9 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     healthcheck:
-      # TCP check as the app user: the temporary server used while init scripts run listens on
-      # the Unix socket only, so this passes only once the databases exist and the real server is up.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskmanager", "-d", "taskmanager"]
+      # A real authenticated query over TCP: the temporary server used while init scripts run listens
+      # on the Unix socket only, and the query fails until the taskmanager role and database exist.
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$APP_DB_PASSWORD\" psql -h 127.0.0.1 -U taskmanager -d taskmanager -tAc 'select 1' >/dev/null"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -39,7 +39,8 @@ services:
       # Hostname v2: the browser reaches Keycloak at localhost:8080, so tokens must always carry
       # iss=http://localhost:8080/realms/northwind. Back-channel calls from the backend container
       # (http://keycloak:8080) may use the hostname they arrived on.
-      KC_HOSTNAME: http://localhost:${KEYCLOAK_HOST_PORT:-8080}
+      # Fixed on purpose: the issuer, the realm's redirect URIs and the backend's issuer check all use it.
+      KC_HOSTNAME: http://localhost:8080
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
@@ -47,7 +48,8 @@ services:
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
     ports:
-      - "${KEYCLOAK_HOST_PORT:-8080}:8080"
+      # Localhost only: dev mode runs plain HTTP with a demo admin password, so it must not be reachable from the LAN.
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
