@@ -5,15 +5,20 @@
  */
 import { Role } from '../auth/auth.models';
 
+// Re-export so API code can import Role from here too.
 export type { Role };
 
+// Allowed values, written as string literal types: TypeScript rejects anything else at compile time.
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE';
 
+// The same values as runtime lists (used to fill dropdowns). "readonly" prevents accidental changes.
 export const PRIORITIES: readonly Priority[] = ['LOW', 'MEDIUM', 'HIGH'];
 export const TASK_STATUSES: readonly TaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE'];
 
+// A user as the API shows them inside tasks and comments.
 export interface UserRef {
+  // Keycloak user id (a UUID in text form).
   readonly id: string;
   readonly username: string;
   readonly fullName: string;
@@ -21,6 +26,7 @@ export interface UserRef {
 
 /** `GET /api/me`: the role here is authoritative for the UI. */
 export interface CurrentUser extends UserRef {
+  // Which UI to show: ASSIGNER sees edit/delete/create, ASSIGNEE only status changes.
   readonly role: Role;
 }
 
@@ -36,6 +42,7 @@ export interface TaskSummary {
   readonly overdue: boolean;
   readonly assignee: UserRef;
   readonly createdBy: UserRef;
+  // ISO-8601 UTC timestamp, e.g. 2026-12-09T10:15:00Z.
   readonly createdAt: string;
   /** Optimistic-locking version; sent back on `PUT` and on `PATCH .../status`. */
   readonly version: number;
@@ -45,10 +52,12 @@ export interface TaskSummary {
 
 /** `GET /api/tasks/{id}` and the result of every write. */
 export interface TaskDetails extends TaskSummary {
+  // The description is optional, so it may be null.
   readonly description: string | null;
   readonly updatedAt: string;
 }
 
+// One line of a task's history; fromStatus is null for the first entry (creation).
 export interface StatusHistoryEntry {
   readonly id: number;
   readonly fromStatus: TaskStatus | null;
@@ -57,6 +66,7 @@ export interface StatusHistoryEntry {
   readonly changedAt: string;
 }
 
+// A comment on a task.
 export interface TaskComment {
   readonly id: number;
   readonly author: UserRef;
@@ -66,6 +76,7 @@ export interface TaskComment {
 
 /** Query of `GET /api/tasks`; empty values are not sent. */
 export interface TaskFilter {
+  // "?" = optional: leave out (or null) to not filter by it.
   readonly status?: TaskStatus | null;
   readonly assigneeId?: string | null;
 }
@@ -80,6 +91,7 @@ export interface CreateTaskRequest {
 }
 
 /** Body of `PUT /api/tasks/{id}`. */
+// Same fields as creating, plus the version the user edited (optimistic locking).
 export interface UpdateTaskRequest extends CreateTaskRequest {
   readonly version: number;
 }

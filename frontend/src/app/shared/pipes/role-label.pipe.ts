@@ -1,6 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Role } from '../../core/auth/auth.models';
 
+// Text shown for each role.
 const LABELS: Record<Role, string> = { ASSIGNER: 'Assigner', ASSIGNEE: 'Assignee' };
 
 /** Human-readable role name; `null` (no application role) renders as "No role". */

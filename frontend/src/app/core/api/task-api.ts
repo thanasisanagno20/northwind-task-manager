@@ -1,5 +1,7 @@
+// HttpClient sends requests; HttpParams builds the ?a=b query string safely (it encodes special characters).
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+// An Observable is a stream of results; HTTP calls produce one value (or an error) and complete.
 import { Observable } from 'rxjs';
 import {
   CreateTaskRequest,
@@ -17,11 +19,14 @@ import {
  */
 @Injectable({ providedIn: 'root' })
 export class TaskApi {
+  // Angular's HTTP client (the interceptors add the token and handle errors).
   private readonly http = inject(HttpClient);
+  // Relative URL: the same origin serves the page and the API (nginx proxies /api), so there is no CORS.
   private readonly baseUrl = '/api/tasks';
 
   /** Newest first, as the backend orders them. Unset filters are omitted from the query. */
   list(filter: TaskFilter = {}): Observable<TaskSummary[]> {
+    // HttpParams is immutable: every set() returns a new object, hence the reassignment.
     let params = new HttpParams();
     if (filter.status) {
       params = params.set('status', filter.status);
@@ -32,10 +37,12 @@ export class TaskApi {
     return this.http.get<TaskSummary[]>(this.baseUrl, { params });
   }
 
+  // One task with all its details.
   get(id: number): Observable<TaskDetails> {
     return this.http.get<TaskDetails>(`${this.baseUrl}/${id}`);
   }
 
+  // Create a task (assigners only; the server rejects others with 403).
   create(request: CreateTaskRequest): Observable<TaskDetails> {
     return this.http.post<TaskDetails>(this.baseUrl, request);
   }
@@ -45,6 +52,7 @@ export class TaskApi {
     return this.http.put<TaskDetails>(`${this.baseUrl}/${id}`, request);
   }
 
+  // Delete a task; the server answers 204 with no body.
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }

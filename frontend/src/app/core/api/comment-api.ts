@@ -8,6 +8,7 @@ import { TaskComment } from './models';
 export class CommentApi {
   private readonly http = inject(HttpClient);
 
+  // GET the comments of a task.
   list(taskId: number): Observable<TaskComment[]> {
     return this.http.get<TaskComment[]>(`/api/tasks/${taskId}/comments`);
   }

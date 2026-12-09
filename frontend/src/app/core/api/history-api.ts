@@ -1,3 +1,4 @@
+// HttpClient sends the request.
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -8,6 +9,7 @@ import { StatusHistoryEntry } from './models';
 export class HistoryApi {
   private readonly http = inject(HttpClient);
 
+  // GET /api/tasks/{id}/history
   list(taskId: number): Observable<StatusHistoryEntry[]> {
     return this.http.get<StatusHistoryEntry[]>(`/api/tasks/${taskId}/history`);
   }

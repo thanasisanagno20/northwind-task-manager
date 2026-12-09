@@ -1,6 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Priority, TaskStatus } from '../../core/api/models';
 
+// Maps the API's status codes to friendly text. Record<K,V> forces an entry for every status.
 export const STATUS_LABELS: Record<TaskStatus, string> = {
   TODO: 'To do',
   IN_PROGRESS: 'In progress',
@@ -8,6 +9,7 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
   DONE: 'Done',
 };
 
+// Same for priorities.
 export const PRIORITY_LABELS: Record<Priority, string> = {
   LOW: 'Low',
   MEDIUM: 'Medium',
@@ -18,6 +20,7 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 @Pipe({ name: 'statusLabel' })
 export class StatusLabelPipe implements PipeTransform {
   transform(status: TaskStatus | null | undefined): string {
+    // An em dash stands for "no value".
     return status ? STATUS_LABELS[status] : '—';
   }
 }

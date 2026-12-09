@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+// Angular Material's small pop-up message at the bottom of the screen.
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 /**
@@ -10,10 +11,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 export class Notifier {
   private readonly snackBar = inject(MatSnackBar);
 
+  // A normal message: disappears after 4 seconds; the "Dismiss" button closes it earlier.
   info(message: string): void {
     this.snackBar.open(message, 'Dismiss', { duration: 4000 });
   }
 
+  // An error message: stays 8 seconds, and "assertive" makes screen readers announce it immediately.
   error(message: string): void {
     this.snackBar.open(message, 'Dismiss', { duration: 8000, politeness: 'assertive' });
   }

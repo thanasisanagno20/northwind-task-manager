@@ -1,7 +1,9 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
+// Reused so both interceptors agree on which URLs belong to our API.
 import { isApiUrl } from '../auth/auth.interceptor';
+// Shows a toast message to the user.
 import { Notifier } from '../notifications/notifier';
 
 /**
@@ -15,21 +17,27 @@ import { Notifier } from '../notifications/notifier';
  * starts a new login. The error is always re-thrown so callers can stop spinners.
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
+  // Only API calls are handled; everything else passes through.
   if (!isApiUrl(request.url)) {
     return next(request);
   }
   const notifier = inject(Notifier);
+  // Let the request proceed and watch its result for errors.
   return next(request).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
+        // Forbidden: the user's role does not allow the action.
         if (error.status === 403) {
           notifier.error('You are not allowed to do that.');
+        // Status 0 means the browser never got an answer (server down, offline).
         } else if (error.status === 0) {
           notifier.error('The server could not be reached. Check your connection and try again.');
+        // Server errors; 503 (Keycloak down) is left to the screen that knows its context.
         } else if (error.status >= 500 && error.status !== 503) {
           notifier.error('Something went wrong on the server. Please try again.');
         }
       }
+      // Always pass the error on, so the calling component can stop its loading spinner.
       return throwError(() => error);
     }),
   );

@@ -6,6 +6,7 @@ import { CurrentUser, UserRef } from './models';
 /** User endpoints. Kept thin: it maps HTTP to typed observables and nothing else. */
 @Injectable({ providedIn: 'root' })
 export class UserApi {
+  // Angular's HTTP client.
   private readonly http = inject(HttpClient);
 
   /** The caller as the backend sees it (also upserts the user server-side). */
