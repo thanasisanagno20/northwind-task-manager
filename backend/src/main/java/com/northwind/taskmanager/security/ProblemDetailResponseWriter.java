@@ -1,9 +1,11 @@
 package com.northwind.taskmanager.security;
 
+// Jackson's JSON serialiser.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
+// RFC 9457 "problem details" object: type, title, status, detail, instance.
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +19,7 @@ import java.net.URI;
 @Component
 class ProblemDetailResponseWriter {
 
+    // Spring's configured JSON mapper (same settings as the rest of the API).
     private final ObjectMapper objectMapper;
 
     ProblemDetailResponseWriter(ObjectMapper objectMapper) {
@@ -24,9 +27,13 @@ class ProblemDetailResponseWriter {
     }
 
     void write(HttpServletRequest request, HttpServletResponse response, ProblemDetail problem) throws IOException {
+        // "instance" tells the client which request path caused the problem (query string is not included).
         problem.setInstance(URI.create(request.getRequestURI()));
+        // HTTP status line, taken from the problem so both always agree.
         response.setStatus(problem.getStatus());
+        // The registered media type for problem details: application/problem+json.
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        // Write the JSON straight to the response body.
         objectMapper.writeValue(response.getOutputStream(), problem);
     }
 }
