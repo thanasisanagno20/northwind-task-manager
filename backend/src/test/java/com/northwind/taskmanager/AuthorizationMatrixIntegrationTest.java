@@ -1,0 +1,216 @@
+package com.northwind.taskmanager;
+
+import com.northwind.taskmanager.support.AbstractIntegrationTest;
+import com.northwind.taskmanager.support.TestUser;
+import com.northwind.taskmanager.task.TaskStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * The authorization table of architecture.md §6, executed row by row: role × endpoint × ownership (SEC-01, SEC-04,
+ * SEC-05, EV-04). Each case starts from the same two tasks: one assigned to Bob (the assignee acting here, "own")
+ * and one assigned to Carol ("foreign"); "missing" is an id that does not exist.
+ */
+class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
+
+    private static final long MISSING_ID = 999_999;
+
+    private long bobsTask;
+    private long carolsTask;
+
+    @BeforeEach
+    void createTasks() {
+        bobsTask = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
+        carolsTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.TODO);
+    }
+
+    @ParameterizedTest(name = "{0} {1} {2} -> {3}")
+    @MethodSource("matrix")
+    @DisplayName("SEC-01/SEC-04/SEC-05: authorization matrix")
+    void authorizationMatrix(Actor actor, Endpoint endpoint, Ownership ownership, int expectedStatus)
+            throws Exception {
+        TargetTask target = target(ownership);
+        MockHttpServletRequestBuilder request = endpoint.request(target.id(), target.assignee());
+
+        mockMvc.perform(actor.authenticate(request)).andExpect(status().is(expectedStatus));
+    }
+
+    static Stream<Arguments> matrix() {
+        List<Arguments> rows = new ArrayList<>();
+        // Collection endpoints: ownership does not apply.
+        rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.ME, Ownership.NONE, 200));
+        rows.add(Arguments.of(Actor.ASSIGNEE, Endpoint.ME, Ownership.NONE, 200));
+        rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.LIST_ASSIGNEES, Ownership.NONE, 200));
+        rows.add(Arguments.of(Actor.ASSIGNEE, Endpoint.LIST_ASSIGNEES, Ownership.NONE, 403));
+        rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.LIST_TASKS, Ownership.NONE, 200));
+        rows.add(Arguments.of(Actor.ASSIGNEE, Endpoint.LIST_TASKS, Ownership.NONE, 200));
+        rows.add(Arguments.of(Actor.ASSIGNER, Endpoint.CREATE_TASK, Ownership.NONE, 201));
+        rows.add(Arguments.of(Actor.ASSIGNEE, Endpoint.CREATE_TASK, Ownership.NONE, 403));
+        // Single-task endpoints.
+        addRows(rows, Endpoint.GET_TASK, 200, 200, 404, 200, 404, 404);
+        addRows(rows, Endpoint.UPDATE_TASK, 200, 200, 404, 403, 403, 403);
+        addRows(rows, Endpoint.DELETE_TASK, 204, 204, 404, 403, 403, 403);
+        addRows(rows, Endpoint.CHANGE_STATUS, 200, 200, 404, 200, 404, 404);
+        // Without a token every endpoint is 401; with a token but no application role it is 403 (A-07).
+        for (Endpoint endpoint : Endpoint.values()) {
+            Ownership ownership = endpoint.targetsTask() ? Ownership.OWN : Ownership.NONE;
+            rows.add(Arguments.of(Actor.ANONYMOUS, endpoint, ownership, 401));
+            rows.add(Arguments.of(Actor.NO_ROLE, endpoint, ownership, 403));
+        }
+        return rows.stream();
+    }
+
+    private static void addRows(List<Arguments> rows, Endpoint endpoint,
+                                int assignerOwn, int assignerForeign, int assignerMissing,
+                                int assigneeOwn, int assigneeForeign, int assigneeMissing) {
+        rows.add(Arguments.of(Actor.ASSIGNER, endpoint, Ownership.OWN, assignerOwn));
+        rows.add(Arguments.of(Actor.ASSIGNER, endpoint, Ownership.FOREIGN, assignerForeign));
+        rows.add(Arguments.of(Actor.ASSIGNER, endpoint, Ownership.MISSING, assignerMissing));
+        rows.add(Arguments.of(Actor.ASSIGNEE, endpoint, Ownership.OWN, assigneeOwn));
+        rows.add(Arguments.of(Actor.ASSIGNEE, endpoint, Ownership.FOREIGN, assigneeForeign));
+        rows.add(Arguments.of(Actor.ASSIGNEE, endpoint, Ownership.MISSING, assigneeMissing));
+    }
+
+    private TargetTask target(Ownership ownership) {
+        return switch (ownership) {
+            case NONE, OWN -> new TargetTask(bobsTask, TestUser.BOB.id());
+            case FOREIGN -> new TargetTask(carolsTask, TestUser.CAROL.id());
+            case MISSING -> new TargetTask(MISSING_ID, TestUser.BOB.id());
+        };
+    }
+
+    /**
+     * Fixed check order (architecture.md §6): 401 token, 403 role, 400 body/params, 404 object, 409 state/version.
+     */
+    @Nested
+    @DisplayName("Check order")
+    class CheckOrder {
+
+        @Test
+        @DisplayName("A-08: an assignee sending an invalid body to PUT on a foreign id gets 403, not 400 or 404")
+        void roleCheckPrecedesBodyAndObject() throws Exception {
+            mockMvc.perform(put("/api/tasks/{id}", carolsTask).with(TestUser.BOB.token())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"\"}"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.type").value("https://northwind.example/problems/forbidden"));
+        }
+
+        @Test
+        @DisplayName("A-08: an assignee deleting a non-numeric id gets 403, not 400")
+        void roleCheckPrecedesPathConversion() throws Exception {
+            mockMvc.perform(delete("/api/tasks/not-a-number").with(TestUser.BOB.token()))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("SEC-05: an assignee changing a foreign task to a forbidden status gets 404 and learns nothing")
+        void ownershipPrecedesTransitionCheck() throws Exception {
+            long carolsDoneTask = fixtures.insertTask(TestUser.CAROL, TaskStatus.DONE);
+
+            mockMvc.perform(patch("/api/tasks/{id}/status", carolsDoneTask).with(TestUser.BOB.token())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"TODO\"}"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.currentStatus").doesNotExist())
+                    .andExpect(jsonPath("$.allowedTransitions").doesNotExist());
+            assertThat(fixtures.statusOf(carolsDoneTask)).isEqualTo(TaskStatus.DONE);
+        }
+
+        @Test
+        @DisplayName("An invalid body is reported before the object lookup (400 before 404)")
+        void bodyValidationPrecedesObjectLookup() throws Exception {
+            mockMvc.perform(put("/api/tasks/{id}", MISSING_ID).with(TestUser.ALICE.token())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("The object lookup precedes the version check (404 before 409)")
+        void objectLookupPrecedesVersionCheck() throws Exception {
+            mockMvc.perform(put("/api/tasks/{id}", MISSING_ID).with(TestUser.ALICE.token())
+                            .contentType(MediaType.APPLICATION_JSON).content(updateBody(TestUser.BOB.id(), 42)))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    private static String updateBody(UUID assigneeId, long version) {
+        return """
+                {"title":"Edited","priority":"LOW","dueDate":"2026-12-20","assigneeId":"%s","version":%d}"""
+                .formatted(assigneeId, version);
+    }
+
+    enum Actor {
+        ASSIGNER(TestUser.ALICE),
+        ASSIGNEE(TestUser.BOB),
+        NO_ROLE(TestUser.NOROLE),
+        ANONYMOUS(null);
+
+        private final TestUser user;
+
+        Actor(TestUser user) {
+            this.user = user;
+        }
+
+        MockHttpServletRequestBuilder authenticate(MockHttpServletRequestBuilder request) {
+            return user == null ? request : request.with(user.token());
+        }
+    }
+
+    enum Ownership { NONE, OWN, FOREIGN, MISSING }
+
+    enum Endpoint {
+        ME,
+        LIST_ASSIGNEES,
+        LIST_TASKS,
+        CREATE_TASK,
+        GET_TASK,
+        UPDATE_TASK,
+        DELETE_TASK,
+        CHANGE_STATUS;
+
+        boolean targetsTask() {
+            return ordinal() >= GET_TASK.ordinal();
+        }
+
+        /** A valid request, so the status reflects authorization only, never validation. */
+        MockHttpServletRequestBuilder request(long taskId, UUID currentAssignee) {
+            return switch (this) {
+                case ME -> get("/api/me");
+                case LIST_ASSIGNEES -> get("/api/users/assignees");
+                case LIST_TASKS -> get("/api/tasks");
+                case CREATE_TASK -> post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"title":"New","priority":"HIGH","dueDate":"2026-12-20","assigneeId":"%s"}"""
+                        .formatted(TestUser.BOB.id()));
+                case GET_TASK -> get("/api/tasks/{id}", taskId);
+                case UPDATE_TASK -> put("/api/tasks/{id}", taskId).contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(currentAssignee, 0));
+                case DELETE_TASK -> delete("/api/tasks/{id}", taskId);
+                case CHANGE_STATUS -> patch("/api/tasks/{id}/status", taskId).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"IN_PROGRESS\"}");
+            };
+        }
+    }
+
+    private record TargetTask(long id, UUID assignee) {
+    }
+}
