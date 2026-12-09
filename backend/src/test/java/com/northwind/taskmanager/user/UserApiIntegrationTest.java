@@ -7,6 +7,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,6 +39,33 @@ class UserApiIntegrationTest extends AbstractIntegrationTest {
         AppUser stored = userRepository.findById(TestUser.ALICE.id()).orElseThrow();
         assertThat(stored.getFullName()).isEqualTo("Alice Anderson");
         assertThat(stored.getLastSeenAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A-06: an unchanged, recently seen caller is not written again")
+    void unchangedCallerIsNotRewritten() throws Exception {
+        Instant recentlySeen = Instant.now().minus(Duration.ofMinutes(1)).truncatedTo(ChronoUnit.MILLIS);
+        insertAlice("Alice Anderson", recentlySeen);
+
+        mockMvc.perform(get("/api/me").with(TestUser.ALICE.token())).andExpect(status().isOk());
+
+        assertThat(userRepository.findById(TestUser.ALICE.id()).orElseThrow().getLastSeenAt())
+                .isEqualTo(recentlySeen);
+    }
+
+    @Test
+    @DisplayName("A-06: a name changed in Keycloak, or an old last-seen time, is written")
+    void changedOrStaleCallerIsRewritten() throws Exception {
+        Instant longAgo = Instant.now().minus(Duration.ofHours(1));
+        insertAlice("Alice Old-Name", Instant.now());
+
+        mockMvc.perform(get("/api/me").with(TestUser.ALICE.token())).andExpect(status().isOk());
+        assertThat(userRepository.findById(TestUser.ALICE.id()).orElseThrow().getFullName())
+                .isEqualTo("Alice Anderson");
+
+        jdbc.update("update app_user set last_seen_at = ? where id = ?", Timestamp.from(longAgo), TestUser.ALICE.id());
+        mockMvc.perform(get("/api/me").with(TestUser.ALICE.token())).andExpect(status().isOk());
+        assertThat(userRepository.findById(TestUser.ALICE.id()).orElseThrow().getLastSeenAt()).isAfter(longAgo);
     }
 
     @Test
@@ -102,5 +133,10 @@ class UserApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.type").value("https://northwind.example/problems/keycloak-unavailable"))
                 .andExpect(jsonPath("$.status").value(503))
                 .andExpect(jsonPath("$.instance").value("/api/users/assignees"));
+    }
+
+    private void insertAlice(String fullName, Instant lastSeenAt) {
+        jdbc.update("insert into app_user (id, username, full_name, last_seen_at) values (?, 'alice', ?, ?)",
+                TestUser.ALICE.id(), fullName, Timestamp.from(lastSeenAt));
     }
 }

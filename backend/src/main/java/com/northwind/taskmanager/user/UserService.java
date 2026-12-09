@@ -6,7 +6,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
+import java.util.Optional;
 
 /**
  * Keeps {@code app_user} in step with Keycloak so tasks can reference users by foreign key and show their names
@@ -14,6 +17,12 @@ import java.util.Collection;
  */
 @Service
 public class UserService {
+
+    /**
+     * {@code last_seen_at} is informational, so it is refreshed at most this often; otherwise every API request,
+     * including plain reads, would write to the database.
+     */
+    static final Duration LAST_SEEN_RESOLUTION = Duration.ofMinutes(5);
 
     private final AppUserRepository repository;
     private final Clock clock;
@@ -23,11 +32,20 @@ public class UserService {
         this.clock = clock;
     }
 
-    /** Records the caller of an authenticated request, refreshing username and name from the token. */
+    /**
+     * Records the caller of an authenticated request. Costs one primary-key read; it writes only when the user is
+     * new, their username or name changed in Keycloak, or {@code last_seen_at} is older than
+     * {@link #LAST_SEEN_RESOLUTION}.
+     */
     @Transactional
     public void recordCaller(Caller caller) {
+        Instant now = clock.instant();
+        Optional<AppUser> stored = repository.findById(caller.id());
+        if (stored.isPresent() && isCurrent(stored.get(), caller, now)) {
+            return;
+        }
         repository.releaseUsername(caller.id(), caller.username());
-        repository.upsertSeen(caller.id(), caller.username(), caller.fullName(), clock.instant());
+        repository.upsertSeen(caller.id(), caller.username(), caller.fullName(), now);
     }
 
     /**
@@ -41,5 +59,12 @@ public class UserService {
             repository.releaseUsername(user.id(), user.username());
             repository.upsertKnown(user.id(), user.username(), user.fullName());
         }
+    }
+
+    private static boolean isCurrent(AppUser stored, Caller caller, Instant now) {
+        return stored.getUsername().equals(caller.username())
+                && stored.getFullName().equals(caller.fullName())
+                && stored.getLastSeenAt() != null
+                && stored.getLastSeenAt().isAfter(now.minus(LAST_SEEN_RESOLUTION));
     }
 }
