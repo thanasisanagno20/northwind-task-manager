@@ -1,4 +1,4 @@
-# Northwind Task Manager — whole stack: `docker compose up --build`.
+# Northwind Task Manager — whole stack: `docker compose up --build`, then open http://localhost:4200.
 # Defaults are demo-only values; override them in a .env file (see .env.example).
 name: northwind-task-manager
 
@@ -66,6 +66,50 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/taskmanager
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-redacted-demo-value}
+      # Tokens are checked against the public issuer (what the browser sees), but the signing keys and the
+      # Admin API are fetched over the internal network (ADR-003).
+      APP_SECURITY_ISSUER_URI: http://localhost:8080/realms/northwind
+      APP_SECURITY_JWK_SET_URI: http://keycloak:8080/realms/northwind/protocol/openid-connect/certs
+      APP_KEYCLOAK_ADMIN_BASE_URL: http://keycloak:8080
+      KEYCLOAK_BACKEND_CLIENT_SECRET: ${KC_BACKEND_CLIENT_SECRET:-redacted-demo-value}
+      APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
+      APP_API_DOCS_ENABLED: ${APP_API_DOCS_ENABLED:-true}
+    ports:
+      # Published only for Swagger UI (its Keycloak redirect URI is http://localhost:8081/...); the SPA uses /api via nginx.
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health | grep -q '\"UP\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      # The realm registers exactly http://localhost:4200/ as redirect URI, so this port is fixed.
+      - "127.0.0.1:4200:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
 
 volumes:
