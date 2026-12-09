@@ -81,9 +81,25 @@ h3 {
   width: 100%;
 }
 
+.section-error {
+  color: var(--mat-sys-error);
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
 .error-box {
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
+}
+
+.error-box p {
+  margin: 0 0 8px;
+}
+
+.error-box p:last-child {
+  margin-bottom: 0;
 }

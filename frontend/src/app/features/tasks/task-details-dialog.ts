@@ -14,7 +14,6 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { forkJoin } from 'rxjs';
 import { CommentApi } from '../../core/api/comment-api';
 import { HistoryApi } from '../../core/api/history-api';
 import { StatusHistoryEntry, TaskComment, TaskDetails, TaskStatus } from '../../core/api/models';
@@ -70,6 +69,10 @@ export class TaskDetailsDialog implements OnInit {
   protected readonly comments = signal<readonly TaskComment[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+  /** The task itself returned 404: deleted, or no longer visible to the caller. */
+  protected readonly gone = signal(false);
+  protected readonly historyError = signal(false);
+  protected readonly commentsError = signal(false);
   protected readonly statusPending = signal(false);
   protected readonly statusError = signal<string | null>(null);
   protected readonly posting = signal(false);
@@ -110,7 +113,7 @@ export class TaskDetailsDialog implements OnInit {
           this.changed = true;
           this.task.set(updated);
           this.statusPending.set(false);
-          this.reloadHistory(updated.id);
+          this.loadHistory();
         },
         error: (error: unknown) => {
           const problem = toProblem(error);
@@ -146,9 +149,7 @@ export class TaskDetailsDialog implements OnInit {
         error: (error: unknown) => {
           const problem = toProblem(error);
           this.posting.set(false);
-          if (problem.status === 404) {
-            this.markGone();
-          } else if (problem.status === 400) {
+          if (problem.status === 400) {
             const unmatched = applyProblemToForm(this.commentForm, problem);
             this.commentError.set(unmatched.length > 0 ? unmatched.join(' ') : null);
           } else {
@@ -158,22 +159,24 @@ export class TaskDetailsDialog implements OnInit {
       });
   }
 
-  private load(): void {
+  /**
+   * Loads the task first; history and comments follow independently, so a failure in either
+   * section (e.g. an endpoint that is unavailable) never hides the task or marks it as gone.
+   * Only a 404 on the task itself means the task is gone.
+   */
+  protected load(): void {
     const id = this.data.taskId;
     this.loading.set(true);
     this.loadError.set(null);
-    forkJoin({
-      task: this.taskApi.get(id),
-      history: this.historyApi.list(id),
-      comments: this.commentApi.list(id),
-    })
+    this.taskApi
+      .get(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ task, history, comments }) => {
+        next: (task) => {
           this.task.set(task);
-          this.history.set(history);
-          this.comments.set(comments);
           this.loading.set(false);
+          this.loadHistory();
+          this.loadComments();
         },
         error: (error: unknown) => {
           this.loading.set(false);
@@ -186,15 +189,31 @@ export class TaskDetailsDialog implements OnInit {
       });
   }
 
-  private reloadHistory(id: number): void {
+  protected loadHistory(): void {
+    this.historyError.set(false);
     this.historyApi
-      .list(id)
+      .list(this.data.taskId)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (history) => this.history.set(history), error: () => undefined });
+      .subscribe({
+        next: (history) => this.history.set(history),
+        error: () => this.historyError.set(true),
+      });
+  }
+
+  protected loadComments(): void {
+    this.commentsError.set(false);
+    this.commentApi
+      .list(this.data.taskId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (comments) => this.comments.set(comments),
+        error: () => this.commentsError.set(true),
+      });
   }
 
   private markGone(): void {
     this.changed = true;
+    this.gone.set(true);
     this.task.set(null);
     this.loadError.set('This task no longer exists or is no longer assigned to you.');
   }

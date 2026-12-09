@@ -6,7 +6,12 @@
   }
 
   @if (loadError(); as message) {
-    <p class="error-box" role="alert">{{ message }}</p>
+    <div class="error-box" role="alert">
+      <p>{{ message }}</p>
+      @if (!gone()) {
+        <button mat-stroked-button type="button" (click)="load()">Try again</button>
+      }
+    </div>
   }
 
   @if (task(); as task) {
@@ -69,7 +74,12 @@
 
     <section aria-labelledby="history-heading">
       <h3 id="history-heading">Status history</h3>
-      @if (history().length === 0) {
+      @if (historyError()) {
+        <div class="section-error" role="alert">
+          <p>The status history could not be loaded.</p>
+          <button mat-stroked-button type="button" (click)="loadHistory()">Retry history</button>
+        </div>
+      } @else if (history().length === 0) {
         <p class="muted">No status changes yet.</p>
       } @else {
         <ol class="timeline">
@@ -96,7 +106,12 @@
 
     <section aria-labelledby="comments-heading">
       <h3 id="comments-heading">Comments</h3>
-      @if (comments().length === 0) {
+      @if (commentsError()) {
+        <div class="section-error" role="alert">
+          <p>The comments could not be loaded.</p>
+          <button mat-stroked-button type="button" (click)="loadComments()">Retry comments</button>
+        </div>
+      } @else if (comments().length === 0) {
         <p class="muted">No comments yet.</p>
       } @else {
         <ul class="comments">

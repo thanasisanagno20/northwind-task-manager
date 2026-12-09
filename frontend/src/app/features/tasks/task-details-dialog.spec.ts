@@ -149,12 +149,9 @@ describe('TaskDetailsDialog', () => {
     controller
       .expectOne('/api/tasks/5')
       .flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
-    for (const sibling of controller.match((r) => r.url.startsWith('/api/tasks/5/'))) {
-      if (!sibling.cancelled) {
-        sibling.flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
-      }
-    }
     await fixture.whenStable();
+    controller.expectNone('/api/tasks/5/history');
+    controller.expectNone('/api/tasks/5/comments');
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'This task no longer exists',
@@ -170,5 +167,52 @@ describe('TaskDetailsDialog', () => {
     button('Close').click();
 
     expect(dialogRef.close).toHaveBeenCalledWith(false);
+  });
+
+  describe('section errors', () => {
+    function flushTask(): void {
+      controller.expectOne('/api/tasks/5').flush(aTaskDetails({ id: 5, title: 'Deck' }));
+    }
+
+    it('keeps the task visible when history and comments fail, and retries each', async () => {
+      await open();
+      flushTask();
+      controller
+        .expectOne('/api/tasks/5/history')
+        .flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
+      controller
+        .expectOne('/api/tasks/5/comments')
+        .flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
+      await fixture.whenStable();
+
+      expect(element.querySelector('h2')?.textContent).toBe('Deck');
+      expect(element.textContent).not.toContain('no longer exists');
+      expect(element.textContent).toContain('The status history could not be loaded.');
+      expect(element.textContent).toContain('The comments could not be loaded.');
+
+      button('Retry history').click();
+      controller.expectOne('/api/tasks/5/history').flush(history);
+      button('Retry comments').click();
+      controller.expectOne('/api/tasks/5/comments').flush(comments);
+      await fixture.whenStable();
+
+      expect(element.querySelectorAll('.timeline li').length).toBe(2);
+      expect(element.querySelectorAll('.comments li').length).toBe(1);
+      expect(element.querySelectorAll('[role="alert"]').length).toBe(0);
+    });
+
+    it('offers a retry when the task itself fails with a server error', async () => {
+      await open();
+      controller
+        .expectOne('/api/tasks/5')
+        .flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
+      await fixture.whenStable();
+
+      expect(element.textContent).toContain('The task details could not be loaded.');
+      button('Try again').click();
+      await loadAll();
+
+      expect(element.querySelector('h2')?.textContent).toBe('Deck');
+    });
   });
 });
