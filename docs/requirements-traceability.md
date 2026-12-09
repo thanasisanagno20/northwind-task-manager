@@ -113,7 +113,7 @@ The columns *Code* and *Test* are filled in during implementation (P8.5 traceabi
 | SEC-09 | Least privilege: backend service account has only `view-users`; Keycloak and app use separate DB users and databases. | Design | realm JSON; postgres init script | L4 (assignee list works); review | | |
 | SEC-10 | Security headers on the frontend (CSP, X-Content-Type-Options, Referrer-Policy, frame-ancestors). | Design | `frontend/nginx.conf` | L4 header assertions | | |
 | SEC-11 | Containers run as non-root; images pinned to exact versions. | Design | Dockerfiles; compose | L6 Trivy; review | | |
-| SEC-12 | No secrets committed except clearly labeled demo-only credentials; `.env` ignored. | Git rules | `.gitignore`, `.env.example` | P9.2 gitleaks; L6 | | |
+| SEC-12 | No secrets committed; `.env` ignored; random per-installation secrets. | Git rules | `docker/secrets/init-secrets.sh`, `.env.example` | P9.2 gitleaks; L6 | | |
 
 ## 4. Evaluation criteria (how we prove each)
 
@@ -167,7 +167,7 @@ Decisions made where the brief is silent. Each one is repeated in the README *As
 | A-09 | Deleting a task also deletes its history and comments (cascade). There is no soft delete. | Brief asks for delete; audit export is future work. |
 | A-10 | Comments are immutable (no edit/delete) in this release. | Not in the brief; keeps the bonus small. |
 | A-11 | UI and documentation are in English. | Brief is translated; code and docs in one language. |
-| A-12 | Demo credentials (user passwords, client secret, DB passwords) are committed for zero-step startup and are **demo-only**; production would use a secrets manager. | Brief requires zero manual steps. |
+| A-12 | No credential is committed. Passwords and secrets are generated randomly on the first start (`secrets-init`) and the demo logins are printed in its log; production would use a secrets manager (ADR-019). | Brief requires zero manual steps; the owner asked for no plaintext credentials in the repository. |
 | A-13 | Ports: frontend `4200`, Keycloak `8080` (and management `9000` internal only), backend `8081` exposed only for Swagger convenience; the UI reaches the API through the nginx `/api` proxy. | Matches the Keycloak redirect URIs and avoids CORS. |
 | A-14 | Single team, single realm, no multi-tenancy; ~15 users, so one modular monolith, one Postgres, no cache or broker. | Brief scale. |
 | A-15 | Seed demo tasks (including overdue, blocked and done examples) are loaded at startup so the demo works immediately. Due dates are relative to the current date so the overdue examples stay correct whenever the demo runs. | Supports EV-10; seed keyed to fixed realm user IDs. |

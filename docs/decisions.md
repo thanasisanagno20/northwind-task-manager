@@ -16,7 +16,8 @@ Version numbers are pinned in [research-notes.md](research-notes.md).
 - **Decision:** `start-dev --import-realm` with `keycloak/northwind-realm.json` mounted at `/opt/keycloak/data/import`.
   Users get fixed ids so demo data can reference them. Keycloak stores its data in its own Postgres database.
 - **Alternatives:** Production mode (`start`) — needs TLS and a real hostname; Terraform/kcadm scripts — extra moving parts.
-- **Consequences:** Plain HTTP and demo credentials; acceptable for a local demo and listed as future work.
+- **Consequences:** Plain HTTP in a local demo; acceptable and listed as future work (see ADR-019 for the secrets and
+  the TLS trade-off). Credentials are no longer committed (ADR-019).
 
 ## ADR-003 Fixed public issuer with Keycloak hostname v2 and explicit `iss` validation
 - **Context:** Browser and backend reach Keycloak by different hostnames; tokens must carry one stable issuer.
@@ -141,3 +142,31 @@ Original analysis:
   size with a 60 s cache. A directory of thousands of users would need Option C, or a user-federation/event listener
   that keeps a local copy. Only direct realm-role mappings count; a role granted through a composite role or group is
   not seen.
+
+## ADR-019 No committed secrets; dev-mode Keycloak and plain HTTP are conscious demo choices — *Accepted*
+- **Context:** A review found plaintext credentials (user passwords, client secret, database passwords) in the realm
+  file, `docker-compose.yml`, `application.yml` and `.env.example`, and demo helpers switched on by default. Passwords
+  that must be sent as-is (database, client secret) cannot be stored hashed; user passwords are hashed by Keycloak when
+  it imports them, but the import file itself held them in clear text.
+- **Decision:**
+  - A one-shot `secrets-init` service generates random values on the first start into a `secrets` volume and prints the
+    demo logins to its log (`docker compose logs secrets-init`). Existing files are never overwritten.
+  - PostgreSQL reads `POSTGRES_PASSWORD_FILE` and its init script reads files; Keycloak starts through a small wrapper
+    that exports the secrets as environment variables for its own process (Keycloak 26 has no `_FILE` support) and
+    substitutes `${ALICE_PASSWORD}`-style placeholders into the realm import, so Keycloak stores only hashes; the
+    backend imports a configuration tree (`spring.config.import=configtree:/secrets/backend/`) and sees only its own two
+    files. The repository contains no secret value.
+  - The application defaults are safe: no default passwords (start-up fails without them), seed data and Swagger UI off.
+    The demo stack enables them explicitly.
+  - PostgreSQL is not published on the host; `docker-compose.dev.yml` adds the port for local development.
+  - Containers: `no-new-privileges`, memory limits, `cap_drop: ALL` and read-only filesystems where they work.
+- **Dev mode and HTTP:** Keycloak runs `start-dev` over plain HTTP on `localhost` because the brief requires one
+  command and no manual steps; a TLS certificate would force a browser warning or a certificate import. Nothing leaves
+  the machine (ports bind to 127.0.0.1). For production: `start` with a real hostname, TLS terminated at nginx, HSTS,
+  updated redirect URIs/issuer/CSP, and a secrets manager instead of the generated volume.
+- **Alternatives:** Docker `secrets:` from host files (needs a manual step before `up`); committing hashes of the demo
+  passwords (still lets anyone log in with a known value); fixed demo passwords sent by email.
+- **Consequences:** The generated files are world-readable inside the volume (needed by three different container
+  users); the volume is reachable only from containers of this stack. Credentials are per installation; after
+  `docker compose down -v` they are regenerated. Because values are random, automated tests that log in read them from
+  the volume instead of using constants.
