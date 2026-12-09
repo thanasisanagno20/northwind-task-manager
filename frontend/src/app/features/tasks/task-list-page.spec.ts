@@ -10,19 +10,22 @@ import { Role } from '../../core/auth/auth.models';
 import { BOB, CAROL, aTask, aTaskDetails, fakeAuth } from '../../../testing/fixtures';
 import { TaskFilters } from './task-filters';
 import { TaskFormDialog } from './task-form-dialog';
+import { ConfirmDialog } from './confirm-dialog';
 import { TaskListPage } from './task-list-page';
+import { TaskTable } from './task-table';
 
 describe('TaskListPage', () => {
   let fixture: ComponentFixture<TaskListPage>;
   let controller: HttpTestingController;
 
-  /** Renders the page; for assigners it also answers the assignee-list request. */
   const dialog = { open: vi.fn() };
   const notifier = { info: vi.fn(), error: vi.fn() };
 
+  /** Renders the page; for assigners it also answers the assignee-list request. */
   async function render(role: Role = 'ASSIGNER', flushAssignees = true): Promise<HTMLElement> {
     dialog.open.mockReset();
     notifier.info.mockReset();
+    notifier.error.mockReset();
     await TestBed.configureTestingModule({
       imports: [TaskListPage],
       providers: [
@@ -183,6 +186,85 @@ describe('TaskListPage', () => {
 
       expect(button(element, 'New task')).toBeUndefined();
       expect(button(element, 'Edit')).toBeUndefined();
+    });
+  });
+
+  describe('status change and delete', () => {
+    function table(): TaskTable {
+      return fixture.debugElement.query(By.directive(TaskTable)).componentInstance;
+    }
+
+    async function renderWith(role: Role): Promise<void> {
+      await render(role);
+      controller.expectOne('/api/tasks').flush([aTask({ id: 4, title: 'Deck' })]);
+      await fixture.whenStable();
+    }
+
+    it('patches the status and reloads the list', async () => {
+      await renderWith('ASSIGNEE');
+
+      table().statusChange.emit({ task: aTask({ id: 4 }), status: 'IN_PROGRESS' });
+      const patch = controller.expectOne({ method: 'PATCH', url: '/api/tasks/4/status' });
+      expect(patch.request.body).toEqual({ status: 'IN_PROGRESS' });
+      patch.flush(aTaskDetails({ id: 4, status: 'IN_PROGRESS' }));
+
+      controller.expectOne('/api/tasks').flush([aTask({ id: 4, status: 'IN_PROGRESS' })]);
+    });
+
+    it('shows the problem detail of a 409 and refreshes the row', async () => {
+      await renderWith('ASSIGNEE');
+
+      table().statusChange.emit({ task: aTask({ id: 4 }), status: 'DONE' });
+      controller.expectOne('/api/tasks/4/status').flush(
+        {
+          type: 'https://northwind.example/problems/invalid-status-transition',
+          status: 409,
+          detail: 'Cannot change status from TODO to DONE. Allowed: IN_PROGRESS.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      expect(notifier.error).toHaveBeenCalledWith(
+        'Cannot change status from TODO to DONE. Allowed: IN_PROGRESS.',
+      );
+      controller.expectOne('/api/tasks').flush([aTask({ id: 4 })]);
+    });
+
+    it('deletes only after confirmation', async () => {
+      await renderWith('ASSIGNER');
+      dialog.open.mockReturnValue({ afterClosed: () => of(true) });
+
+      table().remove.emit(aTask({ id: 4, title: 'Deck' }));
+
+      expect(dialog.open).toHaveBeenCalledWith(ConfirmDialog, expect.anything());
+      controller.expectOne({ method: 'DELETE', url: '/api/tasks/4' }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      expect(notifier.info).toHaveBeenCalledWith('Task deleted.');
+      controller.expectOne('/api/tasks').flush([]);
+    });
+
+    it('does nothing when the deletion is cancelled', async () => {
+      await renderWith('ASSIGNER');
+      dialog.open.mockReturnValue({ afterClosed: () => of(undefined) });
+
+      table().remove.emit(aTask({ id: 4 }));
+
+      controller.expectNone({ method: 'DELETE' });
+    });
+
+    it('reports a task that was already deleted (404)', async () => {
+      await renderWith('ASSIGNER');
+      dialog.open.mockReturnValue({ afterClosed: () => of(true) });
+
+      table().remove.emit(aTask({ id: 4 }));
+      controller
+        .expectOne({ method: 'DELETE', url: '/api/tasks/4' })
+        .flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
+
+      expect(notifier.error).toHaveBeenCalledWith('This task no longer exists.');
+      controller.expectOne('/api/tasks').flush([]);
     });
   });
 });

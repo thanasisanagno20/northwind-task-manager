@@ -2,14 +2,15 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
-import { TaskSummary } from '../../core/api/models';
-import { OverdueBadge, PriorityBadge, StatusBadge } from '../../shared/badges/badges';
+import { TaskStatus, TaskSummary } from '../../core/api/models';
+import { OverdueBadge, PriorityBadge } from '../../shared/badges/badges';
 import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
+import { StatusSelect } from './status-select';
 
 /**
  * Task rows (FR-13) in the order the API returned them (newest first, FR-12; never re-sorted
  * here). Overdue rows get a highlight and an "Overdue" badge based on the API's `overdue` flag
- * (FR-45).
+ * (FR-45). The status cell offers only the row's `allowedTransitions` (FR-42).
  */
 @Component({
   selector: 'app-task-table',
@@ -18,7 +19,7 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
     MatButtonModule,
     DatePipe,
     DueDatePipe,
-    StatusBadge,
+    StatusSelect,
     PriorityBadge,
     OverdueBadge,
   ],
@@ -40,7 +41,15 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
 
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef scope="col">Status</th>
-        <td mat-cell *matCellDef="let task"><app-status-badge [status]="task.status" /></td>
+        <td mat-cell *matCellDef="let task">
+          <app-status-select
+            [status]="task.status"
+            [allowedTransitions]="task.allowedTransitions"
+            [disabled]="busyIds().has(task.id)"
+            [label]="'Change status of ' + task.title"
+            (statusChange)="statusChange.emit({ task, status: $event })"
+          />
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="priority">
@@ -92,6 +101,16 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
           >
             Edit
           </button>
+          <button
+            mat-button
+            type="button"
+            class="delete"
+            [disabled]="busyIds().has(task.id)"
+            (click)="remove.emit(task)"
+            [attr.aria-label]="'Delete task ' + task.title"
+          >
+            Delete
+          </button>
         </td>
       </ng-container>
 
@@ -125,6 +144,9 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
       white-space: nowrap;
       text-align: end;
     }
+    .delete {
+      color: var(--mat-sys-error);
+    }
     .overdue-row {
       background: color-mix(in srgb, var(--mat-sys-error-container) 45%, transparent);
       box-shadow: inset 4px 0 0 var(--mat-sys-error);
@@ -134,11 +156,17 @@ import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
 export class TaskTable {
   readonly tasks = input.required<readonly TaskSummary[]>();
   readonly isAssigner = input(false);
+  /** Rows with a request in flight; their controls are disabled. */
+  readonly busyIds = input<ReadonlySet<number>>(new Set());
 
   /** Emitted when an assigner asks to edit a row. */
   readonly edit = output<TaskSummary>();
+  /** Emitted when an assigner asks to delete a row (the page confirms first). */
+  readonly remove = output<TaskSummary>();
+  /** Emitted when a user picks one of the row's allowed transitions. */
+  readonly statusChange = output<{ task: TaskSummary; status: TaskStatus }>();
 
-  /** Assigners get an actions column; assignees cannot edit (the backend enforces it, FR-33). */
+  /** Assigners get edit/delete actions; assignees cannot (the backend enforces it, FR-33). */
   protected readonly columns = computed(() => {
     const base = ['title', 'status', 'priority', 'dueDate', 'assignee', 'createdBy', 'createdAt'];
     return this.isAssigner() ? [...base, 'actions'] : base;

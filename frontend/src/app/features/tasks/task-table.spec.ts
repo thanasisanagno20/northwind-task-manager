@@ -92,10 +92,27 @@ describe('TaskTable', () => {
       expect(edited).toEqual([task]);
     });
 
-    it('shows no actions column to assignees', async () => {
-      const element = await render([aTask()], false);
+    it('gives assigners a Delete action per row that emits the task', async () => {
+      const task = aTask({ id: 7, title: 'Deck' });
+      const element = await render([task], true);
+      const removed: TaskSummary[] = [];
+      fixture.componentInstance.remove.subscribe((t) => removed.push(t));
+
+      const remove = [...element.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Delete',
+      );
+      expect(remove?.getAttribute('aria-label')).toBe('Delete task Deck');
+      remove?.click();
+
+      expect(removed).toEqual([task]);
+    });
+
+    it('shows no edit/delete actions to assignees but lets them change status', async () => {
+      const element = await render([aTask({ allowedTransitions: ['IN_PROGRESS'] })], false);
 
       expect(editButtons(element)).toEqual([]);
+      expect(element.textContent).not.toContain('Delete');
+      expect(element.querySelector('app-status-select mat-select')).not.toBeNull();
       expect(element.querySelector('.mat-column-actions')).toBeNull();
     });
   });
