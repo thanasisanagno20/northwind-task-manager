@@ -33,7 +33,8 @@ public class AssigneeDirectory {
     private final UserService userService;
     private final Clock clock;
     private final Duration cacheTtl;
-    private Snapshot snapshot;
+    /** Replaced as a whole, never mutated, so readers need no lock. */
+    private volatile Snapshot snapshot;
 
     public AssigneeDirectory(KeycloakAdminClient keycloakAdminClient, UserService userService, Clock clock,
                              KeycloakAdminProperties properties) {
@@ -59,6 +60,9 @@ public class AssigneeDirectory {
     /**
      * Rejects an assignee that is the caller or does not hold the assignee role (A-05, FR-27). Such an id is a
      * client error on the {@code assigneeId} field, not a missing resource, hence 400 rather than 404.
+     *
+     * <p>On success the assignee's {@code app_user} row is guaranteed to exist (see {@link #currentAssignees()}),
+     * so a task may reference it. Call this outside a database transaction: it may wait on the Admin API.
      */
     public void requireAssignable(UUID assigneeId, Caller caller) {
         if (assigneeId.equals(caller.id())) {
@@ -70,14 +74,24 @@ public class AssigneeDirectory {
         }
     }
 
-    private synchronized List<KeycloakUser> currentAssignees() {
+    /**
+     * Returns the cached assignees, refreshing them from Keycloak when the TTL has passed.
+     *
+     * <p>The Admin API calls run without a lock or an open transaction, so a slow Keycloak never blocks other
+     * requests or holds a database connection; two concurrent refreshes are harmless. The fetched users are mirrored
+     * in their own committed transaction before the snapshot is published, so every cached assignee has a row in
+     * {@code app_user} even if the request that triggered the refresh later fails and rolls back.
+     */
+    private List<KeycloakUser> currentAssignees() {
         Instant now = clock.instant();
-        if (snapshot == null || !now.isBefore(snapshot.fetchedAt().plus(cacheTtl))) {
-            List<KeycloakUser> assignees = keycloakAdminClient.fetchAssignees();
-            userService.recordDirectoryUsers(assignees);
-            snapshot = new Snapshot(assignees, now);
+        Snapshot current = snapshot;
+        if (current != null && now.isBefore(current.fetchedAt().plus(cacheTtl))) {
+            return current.assignees();
         }
-        return snapshot.assignees();
+        List<KeycloakUser> assignees = keycloakAdminClient.fetchAssignees();
+        userService.recordDirectoryUsers(assignees);
+        snapshot = new Snapshot(List.copyOf(assignees), now);
+        return assignees;
     }
 
     private record Snapshot(List<KeycloakUser> assignees, Instant fetchedAt) {

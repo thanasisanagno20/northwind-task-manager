@@ -2,6 +2,7 @@ package com.northwind.taskmanager.user;
 
 import com.northwind.taskmanager.security.Caller;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -31,8 +32,10 @@ public class UserService {
 
     /**
      * Records users read from the Keycloak directory, so a task can be assigned to someone who has never logged in.
+     * Runs in its own transaction: the assignee cache relies on these rows being committed, even when the request
+     * that triggered the directory refresh is rolled back.
      */
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordDirectoryUsers(Collection<KeycloakUser> users) {
         for (KeycloakUser user : users) {
             repository.releaseUsername(user.id(), user.username());

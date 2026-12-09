@@ -5,7 +5,9 @@ import com.northwind.taskmanager.user.AppUserRepository;
 import com.northwind.taskmanager.user.AssigneeDirectory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -25,14 +27,21 @@ public class TaskService {
     private final AssigneeDirectory assigneeDirectory;
     private final TaskMapper taskMapper;
     private final Clock clock;
+    /** Programmatic transactions for the use cases that must call Keycloak outside a transaction. */
+    private final TransactionTemplate writeTransaction;
+    private final TransactionTemplate readTransaction;
 
     public TaskService(TaskRepository taskRepository, AppUserRepository userRepository,
-                       AssigneeDirectory assigneeDirectory, TaskMapper taskMapper, Clock clock) {
+                       AssigneeDirectory assigneeDirectory, TaskMapper taskMapper, Clock clock,
+                       PlatformTransactionManager transactionManager) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.assigneeDirectory = assigneeDirectory;
         this.taskMapper = taskMapper;
         this.clock = clock;
+        this.writeTransaction = new TransactionTemplate(transactionManager);
+        this.readTransaction = new TransactionTemplate(transactionManager);
+        this.readTransaction.setReadOnly(true);
     }
 
     /**
@@ -56,41 +65,53 @@ public class TaskService {
 
     /**
      * Creates a task in TODO, created by the caller now (FR-20, FR-21, FR-44). The assignee must hold the assignee
-     * role and must not be the caller (A-05); it is validated against Keycloak, which also mirrors the assignee into
-     * {@code app_user} so the foreign key holds even if they have never logged in.
+     * role and must not be the caller (A-05).
+     *
+     * <p>Not one transaction on purpose: the assignee is validated against Keycloak first, without holding a database
+     * connection, and only the insert runs in a transaction. The directory guarantees the assignee's
+     * {@code app_user} row exists, so the foreign key holds even for someone who has never logged in.
      */
     @PreAuthorize("hasRole('ASSIGNER')")
-    @Transactional
     public TaskDetails create(CreateTaskRequest request, Caller caller) {
         assigneeDirectory.requireAssignable(request.assigneeId(), caller);
-        Task task = Task.create(request.title(), request.description(), request.priority(), request.dueDate(),
-                userRepository.getReferenceById(request.assigneeId()), userRepository.getReferenceById(caller.id()),
-                now());
-        return taskMapper.toDetails(taskRepository.save(task), caller.role());
+        return writeTransaction.execute(status -> {
+            Task task = Task.create(request.title(), request.description(), request.priority(), request.dueDate(),
+                    userRepository.getReferenceById(request.assigneeId()),
+                    userRepository.getReferenceById(caller.id()), now());
+            return taskMapper.toDetails(taskRepository.save(task), caller.role());
+        });
     }
 
     /**
      * Replaces the editable fields of a task, including reassignment (FR-22).
+     *
+     * <p>Order of checks: 404 (task not accessible), then 409 (stale version), then 400 (new assignee not
+     * assignable). The assignee check needs the stored task to know whether the assignee changes at all, so it
+     * cannot run with the other 400 body checks; it also needs Keycloak, so it is done last and between two short
+     * transactions instead of inside one. The second transaction repeats the version check, and Hibernate's
+     * {@code @Version} catches anything that slips between them.
      *
      * <p>The assignee is validated only when it changes, so editing an old task whose assignee has since lost the
      * role does not force a reassignment. The client's {@code version} is compared explicitly: copying fields onto a
      * freshly loaded entity would otherwise silently overwrite a newer version (ADR-009).
      */
     @PreAuthorize("hasRole('ASSIGNER')")
-    @Transactional
     public TaskDetails update(long taskId, UpdateTaskRequest request, Caller caller) {
-        Task task = findAccessible(taskId, caller);
-        if (!task.getAssignee().getId().equals(request.assigneeId())) {
+        boolean assigneeChanges = Boolean.TRUE.equals(readTransaction.execute(status -> {
+            Task task = findCurrentVersion(taskId, request.version(), caller);
+            return !task.getAssignee().getId().equals(request.assigneeId());
+        }));
+        if (assigneeChanges) {
             assigneeDirectory.requireAssignable(request.assigneeId(), caller);
         }
-        if (task.getVersion() != request.version()) {
-            throw new StaleTaskVersionException(taskId);
-        }
-        task.edit(request.title(), request.description(), request.priority(), request.dueDate(),
-                userRepository.getReferenceById(request.assigneeId()), now());
-        // Flush so the response carries the incremented version the client must send next time.
-        taskRepository.flush();
-        return taskMapper.toDetails(task, caller.role());
+        return writeTransaction.execute(status -> {
+            Task task = findCurrentVersion(taskId, request.version(), caller);
+            task.edit(request.title(), request.description(), request.priority(), request.dueDate(),
+                    userRepository.getReferenceById(request.assigneeId()), now());
+            // Flush so the response carries the incremented version the client must send next time.
+            taskRepository.flush();
+            return taskMapper.toDetails(task, caller.role());
+        });
     }
 
     /**
@@ -121,6 +142,14 @@ public class TaskService {
     private Task findAccessible(long taskId, Caller caller) {
         return taskRepository.findOne(TaskSpecifications.hasId(taskId).and(TaskSpecifications.visibleTo(caller)))
                 .orElseThrow(() -> new TaskNotFoundException(taskId));
+    }
+
+    private Task findCurrentVersion(long taskId, long expectedVersion, Caller caller) {
+        Task task = findAccessible(taskId, caller);
+        if (task.getVersion() != expectedVersion) {
+            throw new StaleTaskVersionException(taskId);
+        }
+        return task;
     }
 
     /**
