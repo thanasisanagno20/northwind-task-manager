@@ -20,7 +20,7 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [x] P2.2 Database service *(Must)* — two databases, two least-privilege roles, cross-access denied (verified)
 - [x] P2.3 Keycloak realm & service *(Must)* — gate passed: 4 users log in via real PKCE form flow; tokens carry
   `iss=http://localhost:8080/realms/northwind`, `aud=task-manager-backend`, correct role; password grant rejected;
-  missing PKCE and foreign redirect URI rejected; service account lists users with `view-users` only (ADR-018 open)
+  missing PKCE and foreign redirect URI rejected; service account lists users with `view-users` only (ADR-018: Option A accepted)
 
 ## Phase 3 — Backend core
 - [ ] P3.1 Spring Boot scaffold *(Must)*
