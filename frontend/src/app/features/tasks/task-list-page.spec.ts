@@ -294,4 +294,31 @@ describe('TaskListPage', () => {
       controller.expectOne('/api/tasks').flush([]);
     });
   });
+
+  describe('role-based visibility (UI hint only; the backend is the authority)', () => {
+    function visible(element: HTMLElement) {
+      const buttons = [...element.querySelectorAll('button')].map((b) => b.textContent?.trim());
+      return {
+        newTask: buttons.includes('New task'),
+        edit: buttons.includes('Edit'),
+        delete: buttons.includes('Delete'),
+        filters: element.querySelector('app-task-filters') !== null,
+        statusSelect: element.querySelector('app-status-select mat-select') !== null,
+      };
+    }
+
+    it.each([
+      ['ASSIGNER', { newTask: true, edit: true, delete: true, filters: true, statusSelect: true }],
+      [
+        'ASSIGNEE',
+        { newTask: false, edit: false, delete: false, filters: false, statusSelect: true },
+      ],
+    ] as const)('%s sees %o', async (role, expected) => {
+      const element = await render(role);
+      controller.expectOne('/api/tasks').flush([aTask({ allowedTransitions: ['IN_PROGRESS'] })]);
+      await fixture.whenStable();
+
+      expect(visible(element)).toEqual(expected);
+    });
+  });
 });

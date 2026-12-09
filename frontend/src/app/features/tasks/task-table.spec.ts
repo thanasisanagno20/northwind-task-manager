@@ -116,4 +116,17 @@ describe('TaskTable', () => {
       expect(element.querySelector('.mat-column-actions')).toBeNull();
     });
   });
+
+  it('opens the details when the title is activated', async () => {
+    const task = aTask({ id: 9, title: 'Deck' });
+    const element = await render([task], false);
+    const opened: TaskSummary[] = [];
+    fixture.componentInstance.open.subscribe((t) => opened.push(t));
+
+    const title = element.querySelector('button[aria-label="Open details of Deck"]') as HTMLElement;
+    expect(title.textContent?.trim()).toBe('Deck');
+    title.click();
+
+    expect(opened).toEqual([task]);
+  });
 });
