@@ -145,7 +145,15 @@ import { StatusSelect } from './status-select';
       color: var(--mat-sys-primary);
       text-decoration: underline;
       text-underline-offset: 2px;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
+    }
+    /* On narrow screens the table scrolls sideways instead of squeezing titles to one letter per line. */
+    .mat-column-title {
+      min-width: 14rem;
+    }
+    .mat-column-dueDate,
+    .mat-column-createdAt {
+      white-space: nowrap;
     }
     .title-link:focus-visible {
       outline: 2px solid var(--mat-sys-primary);
