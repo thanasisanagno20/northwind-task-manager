@@ -35,7 +35,14 @@ import { StatusSelect } from './status-select';
       <ng-container matColumnDef="title">
         <th mat-header-cell *matHeaderCellDef scope="col">Title</th>
         <td mat-cell *matCellDef="let task">
-          <span class="title">{{ task.title }}</span>
+          <button
+            type="button"
+            class="title-link"
+            (click)="open.emit(task)"
+            [attr.aria-label]="'Open details of ' + task.title"
+          >
+            {{ task.title }}
+          </button>
         </td>
       </ng-container>
 
@@ -131,8 +138,18 @@ import { StatusSelect } from './status-select';
     .task-table {
       width: 100%;
     }
-    .title {
+    .title-link {
+      all: unset;
+      cursor: pointer;
       font-weight: 500;
+      color: var(--mat-sys-primary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      overflow-wrap: anywhere;
+    }
+    .title-link:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
     }
     .due {
       display: inline-flex;
@@ -159,6 +176,8 @@ export class TaskTable {
   /** Rows with a request in flight; their controls are disabled. */
   readonly busyIds = input<ReadonlySet<number>>(new Set());
 
+  /** Emitted when a user opens a row's details. */
+  readonly open = output<TaskSummary>();
   /** Emitted when an assigner asks to edit a row. */
   readonly edit = output<TaskSummary>();
   /** Emitted when an assigner asks to delete a row (the page confirms first). */

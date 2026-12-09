@@ -11,6 +11,7 @@ import { BOB, CAROL, aTask, aTaskDetails, fakeAuth } from '../../../testing/fixt
 import { TaskFilters } from './task-filters';
 import { TaskFormDialog } from './task-form-dialog';
 import { ConfirmDialog } from './confirm-dialog';
+import { TaskDetailsDialog } from './task-details-dialog';
 import { TaskListPage } from './task-list-page';
 import { TaskTable } from './task-table';
 
@@ -264,6 +265,32 @@ describe('TaskListPage', () => {
         .flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
 
       expect(notifier.error).toHaveBeenCalledWith('This task no longer exists.');
+      controller.expectOne('/api/tasks').flush([]);
+    });
+  });
+
+  describe('details', () => {
+    async function openDetailsWith(result: boolean | undefined): Promise<void> {
+      const element = await render('ASSIGNEE');
+      controller.expectOne('/api/tasks').flush([aTask({ id: 4, title: 'Deck' })]);
+      await fixture.whenStable();
+      dialog.open.mockReturnValue({ afterClosed: () => of(result) });
+
+      (element.querySelector('button[aria-label="Open details of Deck"]') as HTMLElement).click();
+
+      expect(dialog.open).toHaveBeenCalledWith(
+        TaskDetailsDialog,
+        expect.objectContaining({ data: { taskId: 4 } }),
+      );
+    }
+
+    it('opens from the title and skips the reload when nothing changed', async () => {
+      await openDetailsWith(false);
+      controller.expectNone('/api/tasks');
+    });
+
+    it('reloads after a change, or when closed with Escape', async () => {
+      await openDetailsWith(undefined);
       controller.expectOne('/api/tasks').flush([]);
     });
   });

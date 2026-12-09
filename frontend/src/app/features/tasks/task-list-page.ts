@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Notifier } from '../../core/notifications/notifier';
 import { Header } from '../../shared/header/header';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
+import { TaskDetailsDialog, TaskDetailsDialogData } from './task-details-dialog';
 import { TaskFilters } from './task-filters';
 import { TaskFormDialog, TaskFormDialogData } from './task-form-dialog';
 import { TaskTable } from './task-table';
@@ -68,6 +69,7 @@ import { TaskTable } from './task-table';
           [tasks]="tasks()"
           [isAssigner]="auth.isAssigner()"
           [busyIds]="busyIds()"
+          (open)="openDetails($event)"
           (edit)="openEdit($event)"
           (remove)="confirmDelete($event)"
           (statusChange)="changeStatus($event.task, $event.status)"
@@ -146,6 +148,24 @@ export class TaskListPage implements OnInit {
   protected applyFilter(filter: TaskFilter): void {
     this.filter.set(filter);
     this.reload();
+  }
+
+  /** Details, history and comments; reloads unless the dialog reports that nothing changed. */
+  protected openDetails(task: TaskSummary): void {
+    this.dialog
+      .open<TaskDetailsDialog, TaskDetailsDialogData, boolean>(TaskDetailsDialog, {
+        data: { taskId: task.id },
+        width: '760px',
+        maxWidth: '95vw',
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe((changed) => {
+        // `undefined` (Escape, backdrop) may follow a change, so only `false` skips the reload.
+        if (changed !== false) {
+          this.reload();
+        }
+      });
   }
 
   protected openCreate(): void {
