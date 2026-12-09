@@ -1,0 +1,181 @@
+{
+  "realm": "northwind",
+  "displayName": "Northwind Studio",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "assigner",
+        "description": "Team lead: sees and manages all tasks"
+      },
+      {
+        "name": "assignee",
+        "description": "Team member: sees own tasks and changes their status"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "task-manager-frontend",
+      "name": "Northwind Task Manager (browser app)",
+      "description": "Angular SPA. Public client: Authorization Code + PKCE (S256) only.",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:4200/"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience task-manager-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "task-manager-backend",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "task-manager-swagger",
+      "name": "Northwind Task Manager (Swagger UI)",
+      "description": "Swagger UI served by the backend. Public client: Authorization Code + PKCE (S256) only.",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": ["http://localhost:8081/swagger-ui/oauth2-redirect.html"],
+      "webOrigins": ["http://localhost:8081"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience task-manager-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "task-manager-backend",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "task-manager-backend",
+      "name": "Northwind Task Manager (API)",
+      "description": "Spring Boot API. Confidential client used only for its service account, which may view users to list assignees.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "redacted-demo-value",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": ["basic", "roles", "profile", "service_account", "kc-admin-api"],
+      "optionalClientScopes": []
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "task-manager-backend",
+        "roles": ["view-users"]
+      }
+    ]
+  },
+  "users": [
+    {
+      "id": "a11ce000-0000-4000-8000-000000000001",
+      "username": "alice",
+      "email": "alice@northwind.example",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Anderson",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
+      "realmRoles": ["assigner"]
+    },
+    {
+      "id": "b0b00000-0000-4000-8000-000000000002",
+      "username": "bob",
+      "email": "bob@northwind.example",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Brown",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
+      "realmRoles": ["assignee"]
+    },
+    {
+      "id": "ca201000-0000-4000-8000-000000000003",
+      "username": "carol",
+      "email": "carol@northwind.example",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Clark",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
+      "realmRoles": ["assignee"]
+    },
+    {
+      "id": "da7e0000-0000-4000-8000-000000000004",
+      "username": "dave",
+      "email": "dave@northwind.example",
+      "emailVerified": true,
+      "firstName": "Dave",
+      "lastName": "Davis",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "redacted-demo-value", "temporary": false }],
+      "realmRoles": ["assignee"]
+    },
+    {
+      "username": "service-account-task-manager-backend",
+      "enabled": true,
+      "serviceAccountClientId": "task-manager-backend",
+      "clientRoles": {
+        "realm-management": ["view-users"]
+      }
+    }
+  ]
+}
