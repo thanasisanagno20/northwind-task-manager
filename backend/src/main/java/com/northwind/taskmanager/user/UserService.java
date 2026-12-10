@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Our own class Caller (package security).
@@ -25,6 +26,7 @@ import java.util.Optional;
  * without calling Keycloak for every row (ADR-007). All writes are keyed by the Keycloak subject, never the username.
  */
 @Service
+// Declares the class UserService.
 public class UserService {
 
     /**
@@ -38,8 +40,11 @@ public class UserService {
     // The time source; injected (instead of calling Instant.now()) so tests can fix the time.
     private final Clock clock;
 
+    // Method: user service.
     public UserService(AppUserRepository repository, Clock clock) {
+        // Stores repository in the field repository.
         this.repository = repository;
+        // Stores clock in the field clock.
         this.clock = clock;
     }
 
@@ -56,6 +61,7 @@ public class UserService {
         Optional<AppUser> stored = repository.findById(caller.id());
         // Already stored and nothing worth updating: do no write at all (keeps reads cheap).
         if (stored.isPresent() && isCurrent(stored.get(), caller, now)) {
+            // Nothing changed, so skip the database write.
             return;
         }
         // If another (old) row still owns this username, rename that row first so the unique constraint cannot fail.
@@ -72,6 +78,7 @@ public class UserService {
     // REQUIRES_NEW: always start a fresh transaction, independent of the caller's.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordDirectoryUsers(Collection<KeycloakUser> users) {
+        // Mirror each directory user into app_user.
         for (KeycloakUser user : users) {
             // Same username-collision protection as above.
             repository.releaseUsername(user.id(), user.username());
@@ -82,6 +89,7 @@ public class UserService {
 
     // True when the stored row already matches the token and was seen recently, so no write is needed.
     private static boolean isCurrent(AppUser stored, Caller caller, Instant now) {
+        // True only if username and full name are unchanged.
         return stored.getUsername().equals(caller.username())
                 && stored.getFullName().equals(caller.fullName())
                 // A user created from the directory has no last-seen time yet and must be updated once.

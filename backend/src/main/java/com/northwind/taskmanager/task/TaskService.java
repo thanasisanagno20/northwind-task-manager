@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class StatusChange (package history).
@@ -38,6 +39,7 @@ import java.util.List;
  * Object-level access always goes through {@link #findAccessible(long, Caller)}.
  */
 @Service
+// Declares the class TaskService.
 public class TaskService {
 
     // Database access for tasks.
@@ -46,31 +48,43 @@ public class TaskService {
     private final TaskAccess taskAccess;
     // Writes the status history rows.
     private final StatusChangeRepository statusChangeRepository;
+    // Field userRepository of type AppUserRepository.
     private final AppUserRepository userRepository;
     // Validates who may be assigned.
     private final AssigneeDirectory assigneeDirectory;
     // Converts entities to response objects.
     private final TaskMapper taskMapper;
+    // Field clock of type Clock.
     private final Clock clock;
     /** Programmatic transactions for the use cases that must call Keycloak outside a transaction. */
     private final TransactionTemplate writeTransaction;
+    // Field readTransaction of type TransactionTemplate.
     private final TransactionTemplate readTransaction;
 
+    // Constructor: Spring injects every collaborator, so the class never creates them itself.
     public TaskService(TaskRepository taskRepository, TaskAccess taskAccess,
                        StatusChangeRepository statusChangeRepository, AppUserRepository userRepository,
                        AssigneeDirectory assigneeDirectory, TaskMapper taskMapper, Clock clock,
                        PlatformTransactionManager transactionManager) {
+        // Stores taskRepository in the field taskRepository.
         this.taskRepository = taskRepository;
+        // Stores taskAccess in the field taskAccess.
         this.taskAccess = taskAccess;
+        // Stores statusChangeRepository in the field statusChangeRepository.
         this.statusChangeRepository = statusChangeRepository;
+        // Stores userRepository in the field userRepository.
         this.userRepository = userRepository;
+        // Stores assigneeDirectory in the field assigneeDirectory.
         this.assigneeDirectory = assigneeDirectory;
+        // Stores taskMapper in the field taskMapper.
         this.taskMapper = taskMapper;
+        // Stores clock in the field clock.
         this.clock = clock;
         // A template for read-write work...
         this.writeTransaction = new TransactionTemplate(transactionManager);
         // ...and one flagged read-only (lets the database and Hibernate skip work meant for writes).
         this.readTransaction = new TransactionTemplate(transactionManager);
+        // Mark this template read-only.
         this.readTransaction.setReadOnly(true);
     }
 
@@ -80,6 +94,7 @@ public class TaskService {
      */
     // Either role may list; what they see is limited inside the query itself.
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
+    // Runs the method in one database transaction.
     @Transactional(readOnly = true)
     public List<TaskSummary> list(TaskFilter filter, Caller caller) {
         // The "specification" builds the WHERE clause: caller's visibility AND the optional filters.
@@ -92,8 +107,10 @@ public class TaskService {
 
     // One task by id; throws "not found" if it does not exist OR the caller may not see it.
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
+    // Runs the method in one database transaction.
     @Transactional(readOnly = true)
     public TaskDetails get(long taskId, Caller caller) {
+        // Gives back taskMapper.toDetails(findAccessible(taskId, caller), caller....
         return taskMapper.toDetails(findAccessible(taskId, caller), caller.role());
     }
 
@@ -112,13 +129,16 @@ public class TaskService {
         assigneeDirectory.requireAssignable(request.assigneeId(), caller);
         // Then one short transaction: task row + first history row succeed or fail together.
         return writeTransaction.execute(status -> {
+            // Local value now: now().
             Instant now = now();
             // getReferenceById makes a lightweight proxy with just the id; no SELECT is needed for a foreign key.
             AppUser creator = userRepository.getReferenceById(caller.id());
+            // Create and store the new task (status TODO, creation time now).
             Task task = taskRepository.save(Task.create(request.title(), request.description(), request.priority(),
                     request.dueDate(), userRepository.getReferenceById(request.assigneeId()), creator, now));
             // History entry "nothing -> TODO", done by the creator.
             statusChangeRepository.save(StatusChange.creation(task, creator, now));
+            // Gives back taskMapper.toDetails(task, caller.role()).
             return taskMapper.toDetails(task, caller.role());
         });
     }
@@ -140,20 +160,26 @@ public class TaskService {
     public TaskDetails update(long taskId, UpdateTaskRequest request, Caller caller) {
         // Transaction 1 (read-only): load the task, check access and version, and see whether the assignee changes.
         boolean assigneeChanges = Boolean.TRUE.equals(readTransaction.execute(status -> {
+            // Local value task: findCurrentVersion(taskId, request.version(), caller).
             Task task = findCurrentVersion(taskId, request.version(), caller);
+            // Gives back !task.getAssignee().getId().equals(request.assigneeId()).
             return !task.getAssignee().getId().equals(request.assigneeId());
         }));
         // Outside any transaction: ask Keycloak only when a different assignee was chosen.
         if (assigneeChanges) {
+            // Reject (400) an assignee who is the caller or lacks the assignee role.
             assigneeDirectory.requireAssignable(request.assigneeId(), caller);
         }
         // Transaction 2: reload, re-check the version (it may have changed meanwhile) and save the edit.
         return writeTransaction.execute(status -> {
+            // Local value task: findCurrentVersion(taskId, request.version(), caller).
             Task task = findCurrentVersion(taskId, request.version(), caller);
+            // Copy the editable fields onto the loaded task; Hibernate writes the changes at commit.
             task.edit(request.title(), request.description(), request.priority(), request.dueDate(),
                     userRepository.getReferenceById(request.assigneeId()), now());
             // Flush so the response carries the incremented version the client must send next time.
             taskRepository.flush();
+            // Gives back taskMapper.toDetails(task, caller.role()).
             return taskMapper.toDetails(task, caller.role());
         });
     }
@@ -166,12 +192,14 @@ public class TaskService {
      * edit form opened before the change gets 409 on save.
      */
     @PreAuthorize("hasAnyRole('ASSIGNER', 'ASSIGNEE')")
+    // Runs the method in one database transaction.
     @Transactional
     public TaskDetails changeStatus(long taskId, ChangeStatusRequest request, Caller caller) {
         // 404 if not visible, 409 if the client's version is old.
         Task task = findCurrentVersion(taskId, request.version(), caller);
         // Remember the old status for the history row.
         TaskStatus from = task.getStatus();
+        // Local value now: now().
         Instant now = now();
         // The entity itself enforces the transition rules and throws if the move is not allowed.
         task.changeStatus(request.status(), caller.role(), now);
@@ -180,11 +208,13 @@ public class TaskService {
                 StatusChange.transition(task, from, userRepository.getReferenceById(caller.id()), now));
         // Force the UPDATE now so the version number in the response is the new one.
         taskRepository.flush();
+        // Gives back taskMapper.toDetails(task, caller.role()).
         return taskMapper.toDetails(task, caller.role());
     }
 
     /** Deletes a task; its history and comments go with it through the database cascade (FR-23, A-09). */
     @PreAuthorize("hasRole('ASSIGNER')")
+    // Runs the method in one database transaction.
     @Transactional
     public void delete(long taskId, Caller caller) {
         // Looking it up first gives a clean 404 for an unknown id.
@@ -193,15 +223,20 @@ public class TaskService {
 
     // All reads of a single task go through here so the visibility rule cannot be forgotten.
     private Task findAccessible(long taskId, Caller caller) {
+        // Gives back taskAccess.require(taskId, caller).
         return taskAccess.require(taskId, caller);
     }
 
     // Same, plus the optimistic-locking check against the version the client last saw.
     private Task findCurrentVersion(long taskId, long expectedVersion, Caller caller) {
+        // Local value task: findAccessible(taskId, caller).
         Task task = findAccessible(taskId, caller);
+        // Condition: task.getVersion() != expectedVersion.
         if (task.getVersion() != expectedVersion) {
+            // Stops with the error StaleTaskVersionException(taskId).
             throw new StaleTaskVersionException(taskId);
         }
+        // Gives the value of task back to the caller.
         return task;
     }
 
@@ -210,6 +245,7 @@ public class TaskService {
      * create identical to what later reads return, and milliseconds are plenty for ordering tasks.
      */
     private Instant now() {
+        // Gives back clock.instant().truncatedTo(ChronoUnit.MILLIS).
         return clock.instant().truncatedTo(ChronoUnit.MILLIS);
     }
 }

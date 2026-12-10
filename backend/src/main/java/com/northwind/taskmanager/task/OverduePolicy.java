@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class BusinessTimeProperties (package common.time).
@@ -16,6 +17,7 @@ import java.time.ZoneId;
  * Decides whether a task is overdue. Computed by the backend so the UI and the API always agree (A-04).
  */
 @Component
+// Declares the class OverduePolicy.
 public class OverduePolicy {
 
     // Injected so tests can freeze "now".
@@ -23,8 +25,11 @@ public class OverduePolicy {
     // The time zone in which "today" is judged (Europe/Athens by default).
     private final ZoneId businessZone;
 
+    // Method: overdue policy.
     public OverduePolicy(Clock clock, BusinessTimeProperties properties) {
+        // Stores clock in the field clock.
         this.clock = clock;
+        // Stores properties.timeZone() in the field businessZone.
         this.businessZone = properties.timeZone();
     }
 

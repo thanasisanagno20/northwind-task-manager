@@ -10,17 +10,21 @@ export type { Role };
 
 // Allowed values, written as string literal types: TypeScript rejects anything else at compile time.
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH';
+// Declares the type TaskStatus.
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE';
 
 // The same values as runtime lists (used to fill dropdowns). "readonly" prevents accidental changes.
 export const PRIORITIES: readonly Priority[] = ['LOW', 'MEDIUM', 'HIGH'];
+// Exports task statuses.
 export const TASK_STATUSES: readonly TaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE'];
 
 // A user as the API shows them inside tasks and comments.
 export interface UserRef {
   // Keycloak user id (a UUID in text form).
   readonly id: string;
+  // Field username of type string.
   readonly username: string;
+  // Field fullName of type string.
   readonly fullName: string;
 }
 
@@ -32,15 +36,21 @@ export interface CurrentUser extends UserRef {
 
 /** A row of `GET /api/tasks`. */
 export interface TaskSummary {
+  // Field id of type number.
   readonly id: number;
+  // Field title of type string.
   readonly title: string;
+  // Field status of type TaskStatus.
   readonly status: TaskStatus;
+  // Field priority of type Priority.
   readonly priority: Priority;
   /** `YYYY-MM-DD` */
   readonly dueDate: string;
   /** Computed by the backend in the business time zone (FR-45). */
   readonly overdue: boolean;
+  // Field assignee of type UserRef.
   readonly assignee: UserRef;
+  // Field createdBy of type UserRef.
   readonly createdBy: UserRef;
   // ISO-8601 UTC timestamp, e.g. 2026-12-09T10:15:00Z.
   readonly createdAt: string;
@@ -54,23 +64,33 @@ export interface TaskSummary {
 export interface TaskDetails extends TaskSummary {
   // The description is optional, so it may be null.
   readonly description: string | null;
+  // Field updatedAt of type string.
   readonly updatedAt: string;
 }
 
 // One line of a task's history; fromStatus is null for the first entry (creation).
 export interface StatusHistoryEntry {
+  // Field id of type number.
   readonly id: number;
+  // Field fromStatus of type TaskStatus | null.
   readonly fromStatus: TaskStatus | null;
+  // Field toStatus of type TaskStatus.
   readonly toStatus: TaskStatus;
+  // Field changedBy of type UserRef.
   readonly changedBy: UserRef;
+  // Field changedAt of type string.
   readonly changedAt: string;
 }
 
 // A comment on a task.
 export interface TaskComment {
+  // Field id of type number.
   readonly id: number;
+  // Field author of type UserRef.
   readonly author: UserRef;
+  // Field body of type string.
   readonly body: string;
+  // Field createdAt of type string.
   readonly createdAt: string;
 }
 
@@ -78,20 +98,27 @@ export interface TaskComment {
 export interface TaskFilter {
   // "?" = optional: leave out (or null) to not filter by it.
   readonly status?: TaskStatus | null;
+  // Field assigneeId of type string | null.
   readonly assigneeId?: string | null;
 }
 
 /** Body of `POST /api/tasks`. */
 export interface CreateTaskRequest {
+  // Field title of type string.
   readonly title: string;
+  // Field description of type string | null.
   readonly description: string | null;
+  // Field priority of type Priority.
   readonly priority: Priority;
+  // Field dueDate of type string.
   readonly dueDate: string;
+  // Field assigneeId of type string.
   readonly assigneeId: string;
 }
 
 /** Body of `PUT /api/tasks/{id}`. */
 // Same fields as creating, plus the version the user edited (optimistic locking).
 export interface UpdateTaskRequest extends CreateTaskRequest {
+  // Field version of type number.
   readonly version: number;
 }

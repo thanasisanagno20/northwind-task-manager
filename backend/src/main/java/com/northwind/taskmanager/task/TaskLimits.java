@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 /**
@@ -14,6 +15,7 @@ public final class TaskLimits {
     // Maximum characters of a comment.
     public static final int COMMENT_MAX = 2000;
 
+    // Method: task limits.
     private TaskLimits() {
     }
 }

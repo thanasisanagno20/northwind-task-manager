@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // Our own class ProblemType (package common.error).
@@ -25,6 +26,7 @@ import java.io.IOException;
  * {@code error="invalid_token"} where applicable) is kept; the body never echoes token contents.
  */
 @Component
+// Declares the class ProblemDetailAuthenticationEntryPoint (it implements/extends: AuthenticationEntryPoint).
 class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     // Spring's own handler, reused for the header part of the answer.
@@ -32,12 +34,15 @@ class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntryPoint 
     // Writes the JSON body.
     private final ProblemDetailResponseWriter writer;
 
+    // Constructor of ProblemDetailAuthenticationEntryPoint: Spring (or the caller) passes the dependencies in here.
     ProblemDetailAuthenticationEntryPoint(ProblemDetailResponseWriter writer) {
+        // Stores writer in the field writer.
         this.writer = writer;
     }
 
     // Called when a request has no token, or a token that failed validation.
     @Override
+    // Called when no valid token is present: answers 401 as problem+json.
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) throws IOException {
         // First let Spring set status 401 and the WWW-Authenticate header (clients rely on it)...

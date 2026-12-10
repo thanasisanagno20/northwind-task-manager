@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.support.
 package com.northwind.taskmanager.support;
 
 // Imports: our role converter, the Keycloak user record and Spring's JWT test helper.
@@ -31,32 +32,46 @@ public enum TestUser {
 
     // Per-user data.
     private final UUID id;
+    // Field username of type String.
     private final String username;
+    // Field fullName of type String.
     private final String fullName;
+    // Field realmRole of type String.
     private final String realmRole;
 
     // Constructor, called once for each constant above.
     TestUser(String id, String username, String fullName, String realmRole) {
+        // Stores UUID.fromString(id) in the field id.
         this.id = UUID.fromString(id);
+        // Stores username in the field username.
         this.username = username;
+        // Stores fullName in the field fullName.
         this.fullName = fullName;
+        // Stores realmRole in the field realmRole.
         this.realmRole = realmRole;
     }
 
+    // Test: id.
     public UUID id() {
+        // Gives the value of id back to the caller.
         return id;
     }
 
+    // Test: username.
     public String username() {
+        // Gives the value of username back to the caller.
         return username;
     }
 
+    // Test: full name.
     public String fullName() {
+        // Gives the value of fullName back to the caller.
         return fullName;
     }
 
     // The same person in the form the (mocked) Keycloak Admin API returns.
     public KeycloakUser asKeycloakUser() {
+        // Gives back new KeycloakUser(id, username, fullName).
         return new KeycloakUser(id, username, fullName);
     }
 

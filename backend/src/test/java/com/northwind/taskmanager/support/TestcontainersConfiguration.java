@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.support.
 package com.northwind.taskmanager.support;
 
 // Imports: Spring Boot test config and the Testcontainers PostgreSQL support.
@@ -17,6 +18,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 // A configuration used only in tests. proxyBeanMethods=false is a small startup optimisation.
 @TestConfiguration(proxyBeanMethods = false)
+// Declares the class TestcontainersConfiguration.
 public class TestcontainersConfiguration {
 
     // A Spring-managed object: a PostgreSQL Docker container started automatically for the tests.

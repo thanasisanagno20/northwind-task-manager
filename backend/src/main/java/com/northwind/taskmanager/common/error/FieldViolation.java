@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.common.error.
 package com.northwind.taskmanager.common.error;
 
 /** One entry of the {@code errors} array of a validation problem; {@code field} matches the JSON property name. */

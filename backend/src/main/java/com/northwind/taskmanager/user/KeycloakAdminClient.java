@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Jackson annotations control how JSON is mapped to Java objects.
@@ -49,6 +50,7 @@ import java.util.stream.Stream;
  * this team size and cached by {@link AssigneeDirectory} (ADR-018 option A).
  */
 @Component
+// Declares the class KeycloakAdminClient.
 public class KeycloakAdminClient {
 
     // Logger for warnings; "static final" because one logger per class is enough.
@@ -61,15 +63,20 @@ public class KeycloakAdminClient {
 
     // HTTP client already pointed at Keycloak's base URL.
     private final RestClient restClient;
+    // Field properties of type KeycloakAdminProperties.
     private final KeycloakAdminProperties properties;
+    // Field clock of type Clock.
     private final Clock clock;
     // The service account's access token, reused until shortly before it expires. Guarded by "synchronized" methods.
     private CachedToken cachedToken;
 
+    // Method: keycloak admin client.
     public KeycloakAdminClient(RestClient.Builder restClientBuilder, KeycloakAdminProperties properties, Clock clock) {
         // Every relative URI used below is resolved against the Keycloak base URL.
         this.restClient = restClientBuilder.baseUrl(properties.adminBaseUrl()).build();
+        // Stores properties in the field properties.
         this.properties = properties;
+        // Stores clock in the field clock.
         this.clock = clock;
     }
 
@@ -80,9 +87,11 @@ public class KeycloakAdminClient {
      *                                      treating an outage as "nobody is an assignee"
      */
     public List<KeycloakUser> fetchAssignees() {
+        // Start of a block where an error is expected and handled.
         try {
             // Log in to Keycloak as the backend (or reuse a still-valid token).
             String token = accessToken();
+            // Keep only users who hold the assignee role.
             return listUsers(token).stream()
                     // Disabled accounts cannot log in, so they must not be offered as assignees.
                     .filter(UserRepresentation::enabled)
@@ -90,9 +99,11 @@ public class KeycloakAdminClient {
                     .filter(user -> hasAssigneeRole(user.id(), token))
                     .map(UserRepresentation::toKeycloakUser)
                     .toList();
+        // Handles that error here.
         } catch (RestClientException e) {
             // A rejected token (e.g. after a Keycloak restart) must not be reused until its nominal expiry.
             invalidateToken();
+            // Stops with the error KeycloakUnavailableException("Keycloak Admin API call faile....
             throw new KeycloakUnavailableException("Keycloak Admin API call failed", e);
         }
     }
@@ -103,11 +114,15 @@ public class KeycloakAdminClient {
      * ceiling against a runaway realm; hitting it is logged because assignees beyond it would be invisible.
      */
     private List<UserRepresentation> listUsers(String token) {
+        // Local value pageSize: properties.pageSize().
         int pageSize = properties.pageSize();
+        // Local value ceiling: properties.maxUsers().
         int ceiling = properties.maxUsers();
+        // Local value users: new ArrayList<>().
         List<UserRepresentation> users = new ArrayList<>();
         // Index of the first user of the next page.
         int first = 0;
+        // Fetch page after page until a page is short or the ceiling is reached.
         while (true) {
             // GET one page. "briefRepresentation=true" asks Keycloak for a smaller answer per user.
             UserRepresentation[] page = restClient.get()
@@ -119,15 +134,18 @@ public class KeycloakAdminClient {
                     .body(UserRepresentation[].class);
             // A null body is treated as an empty page.
             int received = page == null ? 0 : page.length;
+            // Add this page's users to the result.
             streamOf(page).forEach(users::add);
             // A short page means that was the last one.
             if (received < pageSize) {
+                // Gives the value of users back to the caller.
                 return users;
             }
             // Move the window forward.
             first += received;
             // Safety stop so a huge realm cannot make us loop (and call Keycloak) without end.
             if (first >= ceiling) {
+                // Warn that the safety ceiling cut the list, so some users are ignored.
                 log.warn("Keycloak user listing reached the safety ceiling of {} users (app.keycloak.max-users); "
                         + "further users, and their assignee eligibility, are ignored", ceiling);
                 // Cut back to exactly the ceiling when the last page overshot it.
@@ -138,33 +156,44 @@ public class KeycloakAdminClient {
 
     // True when the user's direct realm roles include "assignee" (one HTTP call per user).
     private boolean hasAssigneeRole(String userId, String token) {
+        // Ask Keycloak for the realm roles of this user (one call per user).
         RoleRepresentation[] roles = restClient.get()
                 .uri("/admin/realms/{realm}/users/{id}/role-mappings/realm", properties.realm(), userId)
                 .headers(headers -> headers.setBearerAuth(token))
                 .retrieve()
                 .body(RoleRepresentation[].class);
+        // Gives back streamOf(roles).anyMatch(role -> ASSIGNEE_REALM_ROLE.equals....
         return streamOf(roles).anyMatch(role -> ASSIGNEE_REALM_ROLE.equals(role.name()));
     }
 
     // "synchronized": only one thread at a time may run this, so two requests cannot fetch two tokens at once.
     private synchronized String accessToken() {
+        // Local value now: clock.instant().
         Instant now = clock.instant();
         // No token yet, or it is about to expire: get a new one.
         if (cachedToken == null || !now.isBefore(cachedToken.renewAt())) {
+            // Local value response: requestToken().
             TokenResponse response = requestToken();
             // Renew 30 s before the real expiry so the token cannot expire in the middle of a request.
             Instant renewAt = now.plusSeconds(response.expiresIn()).minus(TOKEN_RENEWAL_MARGIN);
+            // Cache the service-account token until shortly before it expires.
             cachedToken = new CachedToken(response.accessToken(), renewAt);
         }
+        // Gives back cachedToken.value().
         return cachedToken.value();
     }
 
     // OAuth2 "client credentials" grant: the backend proves who it is with its client id and secret.
     private TokenResponse requestToken() {
+        // Form body of the token request.
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        // Use the client-credentials grant: the backend logs in as itself.
         form.add("grant_type", "client_credentials");
+        // Which client we are.
         form.add("client_id", properties.clientId());
+        // The client's secret (read from the secrets volume).
         form.add("client_secret", properties.clientSecret());
+        // POST the form to Keycloak's token endpoint.
         TokenResponse response = restClient.post()
                 .uri("/realms/{realm}/protocol/openid-connect/token", properties.realm())
                 // The token endpoint expects a form body, not JSON.
@@ -174,18 +203,22 @@ public class KeycloakAdminClient {
                 .body(TokenResponse.class);
         // A 200 answer without a token would be a Keycloak misconfiguration; treat it as a failed call.
         if (response == null || response.accessToken() == null) {
+            // Stops with the error RestClientException("Token endpoint returned no access toke....
             throw new RestClientException("Token endpoint returned no access token");
         }
+        // Gives the value of response back to the caller.
         return response;
     }
 
     // Forget the cached token so the next call logs in again.
     private synchronized void invalidateToken() {
+        // Forget the token so the next call fetches a fresh one.
         cachedToken = null;
     }
 
     // Null-safe helper: an absent array or null elements become an empty/clean stream.
     private static <T> Stream<T> streamOf(T[] items) {
+        // Gives back items == null ? Stream.empty() : Arrays.stream(items).filte....
         return items == null ? Stream.empty() : Arrays.stream(items).filter(Objects::nonNull);
     }
 
@@ -195,29 +228,34 @@ public class KeycloakAdminClient {
 
     // The two fields we need from Keycloak's token response; unknown fields are ignored.
     @JsonIgnoreProperties(ignoreUnknown = true)
+    // Declares the record TokenResponse.
     private record TokenResponse(@JsonProperty("access_token") String accessToken,
                                  @JsonProperty("expires_in") long expiresIn) {
     }
 
     // The subset of Keycloak's user JSON we read (field names match Keycloak's).
     @JsonIgnoreProperties(ignoreUnknown = true)
+    // Declares the record UserRepresentation.
     private record UserRepresentation(String id, String username, String firstName, String lastName,
                                       boolean enabled) {
 
         // Converts to our own type and builds the display name "First Last" (falls back to the username).
         KeycloakUser toKeycloakUser() {
+            // Join first and last name, skipping missing parts.
             String fullName = Stream.of(firstName, lastName)
                     // Skip missing parts so we never print "null".
                     .filter(part -> part != null && !part.isBlank())
                     // Join the remaining parts with one space.
                     .reduce((first, last) -> first + " " + last)
                     .orElse(username);
+            // Gives back new KeycloakUser(UUID.fromString(id), username, fullName).
             return new KeycloakUser(UUID.fromString(id), username, fullName);
         }
     }
 
     // One role entry from the role-mappings response; only its name matters.
     @JsonIgnoreProperties(ignoreUnknown = true)
+    // Declares the record RoleRepresentation.
     private record RoleRepresentation(String name) {
     }
 }

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // Thrown when someone is logged in but not allowed to do something (becomes HTTP 403).
@@ -47,6 +48,7 @@ public record Caller(UUID id, String username, String fullName, Role role) {
 
     // Convenience for services: "if (caller.isAssigner()) ...".
     public boolean isAssigner() {
+        // Gives back role == Role.ASSIGNER.
         return role == Role.ASSIGNER;
     }
 
@@ -56,9 +58,12 @@ public record Caller(UUID id, String username, String fullName, Role role) {
         Set<String> granted = authorities.stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
         // Assigner wins: it is the more powerful role, and a user holding both is treated as an assigner.
         if (granted.contains(Role.ASSIGNER.authority())) {
+            // Gives back Role.ASSIGNER.
             return Role.ASSIGNER;
         }
+        // Condition: granted.contains(Role.ASSIGNEE.authority()).
         if (granted.contains(Role.ASSIGNEE.authority())) {
+            // Gives back Role.ASSIGNEE.
             return Role.ASSIGNEE;
         }
         // Authenticated, but with no role this application knows: refuse.
@@ -67,6 +72,7 @@ public record Caller(UUID id, String username, String fullName, Role role) {
 
     // Returns the preferred text unless it is null or only whitespace; then the fallback.
     private static String firstNonBlank(String preferred, String fallback) {
+        // Gives back preferred == null || preferred.isBlank() ? fallback : prefe....
         return preferred == null || preferred.isBlank() ? fallback : preferred;
     }
 }

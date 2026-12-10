@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.
 package com.northwind.taskmanager;
 
 // Test imports: our shared test base class, Flyway (database migrations), JUnit and AssertJ.
@@ -20,10 +21,12 @@ class TaskManagerApplicationTest extends AbstractIntegrationTest {
 
     // Spring injects the Flyway instance that ran the migrations at startup.
     @Autowired
+    // Field flyway of type Flyway.
     private Flyway flyway;
 
     // @Test marks a test method; @DisplayName is the readable name (with the requirement ids it covers).
     @Test
+    // Readable test name in reports: NFR-02/NFR-03: application context starts against PostgreSQL with Flyway enabled
     @DisplayName("NFR-02/NFR-03: application context starts against PostgreSQL with Flyway enabled")
     void contextLoadsWithFlyway() {
         // Reaching this line already means the context started; the assertion just uses the bean.

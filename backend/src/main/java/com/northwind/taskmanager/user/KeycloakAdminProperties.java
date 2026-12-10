@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Bean Validation: text must not be empty or only spaces.
@@ -31,6 +32,7 @@ import java.time.Duration;
 @Validated
 // Properties under "app.keycloak.*" (for example app.keycloak.client-secret).
 @ConfigurationProperties("app.keycloak")
+// Declares the record KeycloakAdminProperties.
 public record KeycloakAdminProperties(
         // Where the backend reaches Keycloak inside the Docker network.
         @NotBlank String adminBaseUrl,

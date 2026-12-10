@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.common.error.
 package com.northwind.taskmanager.common.error;
 
 // Spring: HTTP status codes.
@@ -32,27 +33,38 @@ public enum ProblemType {
     // Prefix of every type URI. "example" is a reserved domain, so it can never point at a real site.
     private static final String BASE_URI = "https://northwind.example/problems/";
 
+    // Field type of type URI.
     private final URI type;
+    // Field title of type String.
     private final String title;
+    // Field status of type HttpStatus.
     private final HttpStatus status;
 
     // Enum constructors run once per constant at class loading.
     ProblemType(String suffix, String title, HttpStatus status) {
+        // Stores URI.create(BASE_URI + suffix) in the field type.
         this.type = URI.create(BASE_URI + suffix);
+        // Stores title in the field title.
         this.title = title;
+        // Stores status in the field status.
         this.status = status;
     }
 
     /** Creates a problem of this type; {@code detail} must be safe to show to the caller. */
     public ProblemDetail toProblem(String detail) {
+        // Local value problem: ProblemDetail.forStatusAndDetail(status, detail).
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        // Copy this type's identity (type, title, status) onto the problem.
         applyTo(problem);
+        // Gives the value of problem back to the caller.
         return problem;
     }
 
     /** Labels an existing problem (for example one built by Spring MVC) with this type and title. */
     void applyTo(ProblemDetail problem) {
+        // Set the type URI that clients can switch on.
         problem.setType(type);
+        // Set the short human-readable title.
         problem.setTitle(title);
     }
 
@@ -64,12 +76,19 @@ public enum ProblemType {
     static Optional<ProblemType> defaultForStatus(int status) {
         // Switch expression: returns a value per case; "default" covers every other status code.
         return switch (status) {
+            // HTTP 400 maps to validation-error.
             case 400 -> Optional.of(VALIDATION_ERROR);
+            // HTTP 404 maps to not-found.
             case 404 -> Optional.of(NOT_FOUND);
+            // HTTP 405 maps to method-not-allowed.
             case 405 -> Optional.of(METHOD_NOT_ALLOWED);
+            // HTTP 406 maps to not-acceptable.
             case 406 -> Optional.of(NOT_ACCEPTABLE);
+            // HTTP 415 maps to unsupported-media-type.
             case 415 -> Optional.of(UNSUPPORTED_MEDIA_TYPE);
+            // HTTP 500 maps to internal-error.
             case 500 -> Optional.of(INTERNAL_ERROR);
+            // Any other status has no special type.
             default -> Optional.empty();
         };
     }

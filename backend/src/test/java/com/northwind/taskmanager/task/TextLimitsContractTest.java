@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Imports: the request types whose validators are inspected, the validation annotation, and test tools.
@@ -23,6 +24,7 @@ class TextLimitsContractTest extends AbstractIntegrationTest {
 
     // The test compares three places: DB column size, the shared constant, and the annotation on the request.
     @Test
+    // Readable test name in reports: NFR-12: database column lengths equal the limits the request validators enforce
     @DisplayName("NFR-12: database column lengths equal the limits the request validators enforce")
     void columnLengthsMatchValidators() {
         // Title: the database column, the constant and both request validators must all be the same number.
@@ -50,18 +52,24 @@ class TextLimitsContractTest extends AbstractIntegrationTest {
                 Integer.class, table, column);
         // Fail with a clear message if the column does not exist or has no length limit.
         assertThat(length).as("%s.%s length", table, column).isNotNull();
+        // Gives the value of length back to the caller.
         return length;
     }
 
     // Reads the number from the @MaxCodePoints annotation of a request field using reflection.
     private static int validatorLimit(Class<? extends Record> request, String component) {
+        // Start of a block where an error is expected and handled.
         try {
             // (existing note kept)
             // On a record component the annotation lands on the private field (its declared @Target).
             MaxCodePoints limit = request.getDeclaredField(component).getAnnotation(MaxCodePoints.class);
+            // Assertion: assertThat(limit).as("@MaxCodePoints on %s.%s", request.getSimpleName(), compon...
             assertThat(limit).as("@MaxCodePoints on %s.%s", request.getSimpleName(), component).isNotNull();
+            // Gives back limit.value().
             return limit.value();
+        // Handles that error here.
         } catch (NoSuchFieldException e) {
+            // Stops with the error AssertionError("No component " + component + " on " + reque....
             throw new AssertionError("No component " + component + " on " + request.getSimpleName(), e);
         }
     }

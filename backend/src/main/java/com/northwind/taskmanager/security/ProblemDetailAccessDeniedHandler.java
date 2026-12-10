@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // Our own class ProblemType (package common.error).
@@ -18,6 +19,7 @@ import java.io.IOException;
 
 /** Answers authenticated callers whose role does not allow the operation with 403 and a problem+json body. */
 @Component
+// Declares the class ProblemDetailAccessDeniedHandler (it implements/extends: AccessDeniedHandler).
 class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
 
     // Helper that serialises the problem as JSON (see ProblemDetailResponseWriter).
@@ -25,11 +27,13 @@ class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
 
     // Constructor injection: Spring passes the writer in; the field can be final, which makes the class easy to test.
     ProblemDetailAccessDeniedHandler(ProblemDetailResponseWriter writer) {
+        // Stores writer in the field writer.
         this.writer = writer;
     }
 
     // Spring Security calls this whenever a role check fails.
     @Override
+    // Called when an authenticated caller is not allowed: answers 403 as problem+json.
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException accessDeniedException) throws IOException {
         // The message is fixed text: the real exception message is not shown to the client (no internals leak).

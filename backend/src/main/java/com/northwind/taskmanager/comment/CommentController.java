@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.comment.
 package com.northwind.taskmanager.comment;
 
 // Our own class Caller (package security).
@@ -26,26 +27,34 @@ import java.util.List;
 
 // All comment endpoints sit under a task: /api/tasks/{id}/comments.
 @RestController
+// Base URL path of every method in this controller: "/api/tasks/{id}/comments".
 @RequestMapping("/api/tasks/{id}/comments")
+// Declares the class CommentController.
 class CommentController {
 
+    // Field commentService of type CommentService.
     private final CommentService commentService;
 
+    // Constructor of CommentController: Spring (or the caller) passes the dependencies in here.
     CommentController(CommentService commentService) {
+        // Stores commentService in the field commentService.
         this.commentService = commentService;
     }
 
     // GET: all comments of the task, oldest first.
     @GetMapping
     List<Comment> list(@PathVariable long id, Caller caller) {
+        // Gives back commentService.commentsOn(id, caller).
         return commentService.commentsOn(id, caller);
     }
 
     /** 201 without a Location header: comments have no individual resource to point to. */
     // POST: add a comment; answers 201 Created with the new comment as body.
     @PostMapping
+    // Fixed HTTP status of the answer: HttpStatus.CREATED.
     @ResponseStatus(HttpStatus.CREATED)
     Comment add(@PathVariable long id, @Valid @RequestBody AddCommentRequest request, Caller caller) {
+        // Gives back commentService.add(id, request, caller).
         return commentService.add(id, request, caller);
     }
 }

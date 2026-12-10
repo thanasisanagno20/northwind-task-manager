@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.history.
 package com.northwind.taskmanager.history;
 
 // Our own class TaskStatus (package task).
@@ -14,6 +15,7 @@ public record StatusHistoryEntry(long id, TaskStatus fromStatus, TaskStatus toSt
 
     // Entity -> response object.
     static StatusHistoryEntry from(StatusChange change) {
+        // Build the response row from the stored change.
         return new StatusHistoryEntry(change.getId(), change.getFromStatus(), change.getToStatus(),
                 UserRef.from(change.getChangedBy()), change.getChangedAt());
     }

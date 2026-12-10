@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class Caller (package security).
@@ -13,11 +14,15 @@ import org.springframework.stereotype.Component;
  * <p>Must be called inside a transaction; the returned entity is managed.
  */
 @Component
+// Declares the class TaskAccess.
 public class TaskAccess {
 
+    // Field taskRepository of type TaskRepository.
     private final TaskRepository taskRepository;
 
+    // Constructor of TaskAccess: Spring (or the caller) passes the dependencies in here.
     TaskAccess(TaskRepository taskRepository) {
+        // Stores taskRepository in the field taskRepository.
         this.taskRepository = taskRepository;
     }
 

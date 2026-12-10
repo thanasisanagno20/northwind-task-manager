@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.seed.
 package com.northwind.taskmanager.seed;
 
 // A runner is executed once, right after the application has started.
@@ -15,10 +16,12 @@ import org.springframework.context.annotation.Configuration;
  * stack turns it on.
  */
 @Configuration(proxyBeanMethods = false)
+// Declares the class SeedConfig.
 class SeedConfig {
 
     // The runner bean exists only if app.seed.enabled is "true". A missing property now means "off" (safe default).
     @Bean
+    // Only active when the setting is on: prefix = "app.seed", name = "enabled", havingValue = "true".
     @ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true")
     ApplicationRunner demoDataRunner(DemoDataSeeder seeder) {
         // The lambda is what runs at startup: it simply asks the seeder to load the data.

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.support.
 package com.northwind.taskmanager.support;
 
 // Imports: the Keycloak client we replace with a mock, Spring test tools, MockMvc (calls controllers without a real server).
@@ -41,16 +42,19 @@ import static org.mockito.Mockito.when;
 // abstract: only subclasses are tests. Every subclass shares this setup, so Spring starts ONE application.
 public abstract class AbstractIntegrationTest {
 
+    // Spring injects the matching bean here.
     @Autowired
     // Sends requests to the application in tests.
     protected MockMvc mockMvc;
 
+    // Spring injects the matching bean here.
     @Autowired
     // Direct SQL access for arranging and checking database state.
     protected JdbcTemplate jdbc;
 
     // Replace the real Keycloak Admin client with a Mockito mock: no Keycloak is needed in tests.
     @MockitoBean
+    // Field keycloakAdminClient of type KeycloakAdminClient.
     protected KeycloakAdminClient keycloakAdminClient;
 
     // Helper that inserts tasks directly into the database.

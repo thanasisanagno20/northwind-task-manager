@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Imports: JUnit, Spring's mock servlet objects, security classes and Mockito helpers.
@@ -45,30 +46,38 @@ class CallerSyncFilterTest {
 
     // Mocks: fake versions that do nothing unless told to. The filter is the real class under test.
     private final UserService userService = mock(UserService.class);
+    // Constant resolver = mock(HandlerExceptionResolver.class).
     private final HandlerExceptionResolver resolver = mock(HandlerExceptionResolver.class);
+    // Constant filter = new CallerSyncFilter(userService, resolver).
     private final CallerSyncFilter filter = new CallerSyncFilter(userService, resolver);
 
     // Runs after each test: the security context is global state, so it is cleared to avoid leaking into other tests.
     @AfterEach
     void clearSecurityContext() {
+        // Set or clear the authenticated caller for this test.
         SecurityContextHolder.clearContext();
     }
 
     // The requirement: when saving the caller fails, the error must go through the normal error handling (so the client gets a clean problem+json), not escape as a raw exception.
     @Test
+    // Readable test name in reports: NFR-11: a database failure while recording the caller is rendered by the MVC exception ad...
     @DisplayName("NFR-11: a database failure while recording the caller is rendered by the MVC exception advice")
     void failureIsDelegatedToExceptionResolver() throws Exception {
         // Arrange: a signed-in user (a fake JWT for Bob with the assignee role).
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256")
                 .subject("b0b00000-0000-4000-8000-000000000002").claim("preferred_username", "bob").build();
+        // Set or clear the authenticated caller for this test.
         SecurityContextHolder.getContext().setAuthentication(
                 new JwtAuthenticationToken(jwt, AuthorityUtils.createAuthorityList("ROLE_ASSIGNEE")));
         // Make the user service fail as if the database were down.
         DataAccessResourceFailureException failure = new DataAccessResourceFailureException("database down");
+        // Makes the mock throw: doThrow(failure).when(userService).recordCaller(any())
         doThrow(failure).when(userService).recordCaller(any());
         // Fake request/response/filter chain objects.
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/tasks");
+        // Local value response: new MockHttpServletResponse().
         MockHttpServletResponse response = new MockHttpServletResponse();
+        // Local value chain: new MockFilterChain().
         MockFilterChain chain = new MockFilterChain();
 
         // Act: run the filter.

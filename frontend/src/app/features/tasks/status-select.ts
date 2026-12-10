@@ -37,28 +37,38 @@ import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
         <mat-option [value]="status()" disabled>{{ status() | statusLabel }} (current)</mat-option>
         <!-- Only the moves the backend will accept. -->
         @for (target of allowedTransitions(); track target) {
+          <!-- Element <mat-option> (Angular component). -->
           <mat-option [value]="target">{{ target | statusLabel }}</mat-option>
         }
       </mat-select>
     } @else {
+      <!-- Element <app-status-badge> (Angular component). -->
       <app-status-badge [status]="status()" />
     }
   `,
+  // Property styles: `.
   styles: `
+    /* Style rule for .status-select. */
     .status-select {
+      /* Smallest width: 150px. */
       min-width: 150px;
     }
   `,
 })
+// Declares the class StatusSelect.
 export class StatusSelect {
+  // Property status: input.required<TaskStatus>().
   readonly status = input.required<TaskStatus>();
+  // Property allowedTransitions: input<readonly TaskStatus[]>([]).
   readonly allowedTransitions = input<readonly TaskStatus[]>([]);
+  // Property disabled: input(false).
   readonly disabled = input(false);
   /** Accessible name, e.g. "Change status of Prepare deck". */
   readonly label = input('Change status');
   // Emitted with the newly requested status.
   readonly statusChange = output<TaskStatus>();
 
+  // Method: choose.
   protected choose(event: MatSelectChange<TaskStatus>): void {
     // What the user picked.
     const target = event.value;
@@ -67,6 +77,7 @@ export class StatusSelect {
     event.source.value = this.status();
     // Ignore a re-pick of the current status.
     if (target !== this.status()) {
+      // Call emit on this.statusChange.
       this.statusChange.emit(target);
     }
   }

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // JDK: a value that may be absent.
@@ -25,9 +26,11 @@ public enum Role {
         for (Role role : values()) {
             // Case-insensitive because Keycloak role names are lower case and our constants are upper case.
             if (role.name().equalsIgnoreCase(realmRole)) {
+                // Gives back Optional.of(role).
                 return Optional.of(role);
             }
         }
+        // Gives back Optional.empty().
         return Optional.empty();
     }
 }

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Spring Data: sort order of a query.
@@ -16,6 +17,7 @@ import java.util.List;
 // JDK: a value that may be absent.
 import java.util.Optional;
 
+// Declares the interface TaskRepository (it implements/extends: JpaRepository<Task, Long>, JpaSpecificationExecut...).
 public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
 
     /** Newest first (FR-12); the id breaks ties between tasks created in the same millisecond. */
@@ -24,11 +26,15 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     /** Loads assignee and creator in the same query, since every task DTO shows both. */
     // Without the entity graph, showing 200 tasks would run 1 + 200 + 200 queries (the "N+1 problem").
     @Override
+    // Load these relations in the same query: attributePaths = {"assignee", "createdBy"}.
     @EntityGraph(attributePaths = {"assignee", "createdBy"})
+    // Query with dynamic conditions and a sort order.
     List<Task> findAll(Specification<Task> specification, Sort sort);
 
     // Same optimisation for loading a single task.
     @Override
+    // Load these relations in the same query: attributePaths = {"assignee", "createdBy"}.
     @EntityGraph(attributePaths = {"assignee", "createdBy"})
+    // Query with dynamic conditions expecting at most one row.
     Optional<Task> findOne(Specification<Task> specification);
 }

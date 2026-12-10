@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class FourDigitYear (package common.validation).
@@ -33,7 +34,9 @@ public record CreateTaskRequest(
 
     // "Compact constructor": runs when the record is created from JSON, before validation, and cleans the input.
     public CreateTaskRequest {
+        // Trim the title before validation runs.
         title = TaskInputs.normalizeTitle(title);
+        // Trim the description; an empty one becomes null.
         description = TaskInputs.normalizeDescription(description);
     }
 }

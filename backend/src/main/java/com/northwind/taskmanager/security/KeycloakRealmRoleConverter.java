@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // Generic "turn an A into a B" interface from Spring.
@@ -26,6 +27,7 @@ public class KeycloakRealmRoleConverter implements Converter<Jwt, Collection<Gra
 
     // Keycloak puts realm roles at: { "realm_access": { "roles": ["assigner", ...] } }
     private static final String REALM_ACCESS_CLAIM = "realm_access";
+    // Constant ROLES_KEY = "roles".
     private static final String ROLES_KEY = "roles";
 
     // Called once per request with the already-verified token; returns the permissions of that user.
@@ -36,8 +38,10 @@ public class KeycloakRealmRoleConverter implements Converter<Jwt, Collection<Gra
         // the user simply gets no roles (and every protected rule then denies them).
         if (!(jwt.getClaims().get(REALM_ACCESS_CLAIM) instanceof Map<?, ?> realmAccess)
                 || !(realmAccess.get(ROLES_KEY) instanceof Collection<?> realmRoles)) {
+            // Gives back List.of().
             return List.of();
         }
+        // Turn each role name into a Spring authority such as ROLE_ASSIGNER.
         return realmRoles.stream()
                 // Ignore anything in the list that is not a string.
                 .filter(String.class::isInstance)

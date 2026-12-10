@@ -1,5 +1,6 @@
 // Angular core: EnvironmentProviders, inject, makeEnvironmentProviders, provideAppInitializer.
 import {
+  // Item: EnvironmentProviders.
   EnvironmentProviders,
   inject,
   makeEnvironmentProviders,

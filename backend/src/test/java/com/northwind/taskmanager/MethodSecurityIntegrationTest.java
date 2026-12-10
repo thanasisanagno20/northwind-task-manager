@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.
 package com.northwind.taskmanager;
 
 // Imports: the service classes called directly, Spring Security test helpers and AssertJ.
@@ -47,49 +48,68 @@ class MethodSecurityIntegrationTest extends AbstractIntegrationTest {
     // A caller with the assignee role.
     private static final Caller BOB = new Caller(TestUser.BOB.id(), "bob", "Bob Brown", Role.ASSIGNEE);
 
+    // Spring injects the matching bean here.
     @Autowired
     // Spring injects the real services.
     private TaskService taskService;
 
+    // Spring injects the matching bean here.
     @Autowired
+    // Field assigneeDirectory of type AssigneeDirectory.
     private AssigneeDirectory assigneeDirectory;
 
+    // Marks the next method as a test that JUnit runs.
     @Test
     // Run the test as a signed-in user whose only role is ASSIGNEE.
     @WithMockUser(roles = "ASSIGNEE")
+    // Readable test name in reports: SEC-04: TaskService.create refuses an assignee
     @DisplayName("SEC-04: TaskService.create refuses an assignee")
     // An assignee may not create or delete tasks, even if the web layer were bypassed.
     void createRefusesAssignee() {
+        // A valid create request for the test.
         CreateTaskRequest request = new CreateTaskRequest("Task", null, Priority.LOW, LocalDate.of(2026, 12, 20),
                 TestUser.CAROL.id());
 
+        // Assertion: assertThatThrownBy(() -> taskService.create(request, BOB)).isInstanceOf(AccessD...
         assertThatThrownBy(() -> taskService.create(request, BOB)).isInstanceOf(AccessDeniedException.class);
+        // Assertion: assertThatThrownBy(() -> taskService.delete(1, BOB)).isInstanceOf(AccessDeniedE...
         assertThatThrownBy(() -> taskService.delete(1, BOB)).isInstanceOf(AccessDeniedException.class);
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Run the test as a fake logged-in user with this role.
     @WithMockUser(roles = "ASSIGNEE")
+    // Readable test name in reports: SEC-04: AssigneeDirectory.assigneesFor refuses an assignee
     @DisplayName("SEC-04: AssigneeDirectory.assigneesFor refuses an assignee")
     // The assignee list is for assigners only.
     void assigneeListRefusesAssignee() {
+        // Assertion: assertThatThrownBy(() -> assigneeDirectory.assigneesFor(BOB)).isInstanceOf(Acce...
         assertThatThrownBy(() -> assigneeDirectory.assigneesFor(BOB)).isInstanceOf(AccessDeniedException.class);
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
     // A user without any application role.
     @WithMockUser(roles = "SOMETHING_ELSE")
+    // Readable test name in reports: A-07: TaskService.list refuses a user without an application role
     @DisplayName("A-07: TaskService.list refuses a user without an application role")
     // Not even listing is allowed without a known role.
     void listRefusesUserWithoutRole() {
+        // Assertion: assertThatThrownBy(() -> taskService.list(new TaskFilter(null, null), BOB))
         assertThatThrownBy(() -> taskService.list(new TaskFilter(null, null), BOB))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Run the test as a fake logged-in user with this role.
     @WithMockUser(roles = "ASSIGNEE")
+    // Readable test name in reports: SEC-01: TaskService.list allows an assignee
     @DisplayName("SEC-01: TaskService.list allows an assignee")
     // The positive control: an assignee may list (their own, here none) tasks.
     void listAllowsAssignee() {
+        // Checks that taskService.list(new TaskFilter(null, n... is empty.
         assertThat(taskService.list(new TaskFilter(null, null), BOB)).isEmpty();
     }
 }

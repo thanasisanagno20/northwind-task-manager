@@ -28,7 +28,9 @@ import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
       aria-label="Filter tasks"
       (submit)="$event.preventDefault()"
     >
+      <!-- Element <mat-form-field> (Angular component). -->
       <mat-form-field subscriptSizing="dynamic">
+        <!-- Element <mat-label> (Angular component). -->
         <mat-label>Status</mat-label>
         <!-- [value] shows the current filter; (valueChange) reports the user's choice upward. -->
         <mat-select
@@ -40,12 +42,15 @@ import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
           <mat-option [value]="null">All statuses</mat-option>
           <!-- One option per status; track status tells Angular how to identify each item. -->
           @for (status of statuses; track status) {
+            <!-- Element <mat-option> (Angular component). -->
             <mat-option [value]="status">{{ status | statusLabel }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
 
+      <!-- Element <mat-form-field> (Angular component). -->
       <mat-form-field subscriptSizing="dynamic">
+        <!-- Element <mat-label> (Angular component). -->
         <mat-label>Assignee</mat-label>
         <!-- Disabled when the assignee list could not be loaded (Keycloak down). -->
         <mat-select
@@ -54,39 +59,55 @@ import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
           [disabled]="assigneesUnavailable()"
           data-testid="assignee-filter"
         >
+          <!-- Element <mat-option> (Angular component). -->
           <mat-option [value]="null">All assignees</mat-option>
+          <!-- Repeat this part for each item: (assignee of assignees(); track assignee.id). -->
           @for (assignee of assignees(); track assignee.id) {
+            <!-- Element <mat-option> (Angular component). -->
             <mat-option [value]="assignee.id">{{ assignee.fullName }}</mat-option>
           }
         </mat-select>
+        <!-- Show this part only if assigneesUnavailable(). -->
         @if (assigneesUnavailable()) {
+          <!-- Element <mat-hint> (Angular component). -->
           <mat-hint>Assignee list unavailable</mat-hint>
         }
       </mat-form-field>
 
       <!-- The reset button appears only while a filter is active. -->
       @if (filter().status || filter().assigneeId) {
+        <!-- Element <button>. -->
         <button mat-button type="button" (click)="filterChange.emit({})">Clear filters</button>
       }
     </form>
   `,
+  // Property styles: `.
   styles: `
     /* Fields sit in a row and wrap onto the next line on narrow screens. */
     .filters {
+      /* How the box is laid out: flex. */
       display: flex;
+      /* Allow items to wrap: wrap. */
       flex-wrap: wrap;
+      /* Cross-axis alignment: center. */
       align-items: center;
+      /* Space between children: 12px. */
       gap: 12px;
     }
+    /* Style rule for mat-form-field. */
     mat-form-field {
+      /* Width: 220px. */
       width: 220px;
     }
   `,
 })
+// Declares the class TaskFilters.
 export class TaskFilters {
   // Current filter, passed in by the page.
   readonly filter = input<TaskFilter>({});
+  // Property assignees: input<readonly UserRef[]>([]).
   readonly assignees = input<readonly UserRef[]>([]);
+  // Property assigneesUnavailable: input(false).
   readonly assigneesUnavailable = input(false);
   // Emitted with the complete new filter whenever the user changes something.
   readonly filterChange = output<TaskFilter>();
@@ -94,6 +115,7 @@ export class TaskFilters {
   // The options of the status dropdown.
   protected readonly statuses: readonly TaskStatus[] = TASK_STATUSES;
 
+  // Method: changed.
   protected changed(change: TaskFilter): void {
     // Keep the other filter and overwrite only the part that changed.
     this.filterChange.emit({ ...this.filter(), ...change });

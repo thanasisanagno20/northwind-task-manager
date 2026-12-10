@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // JDK: 128-bit unique identifier, used for user and task ids.

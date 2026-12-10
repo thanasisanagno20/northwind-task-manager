@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class Caller (package security).
@@ -19,6 +20,7 @@ import java.util.UUID;
 // final + private constructor: a pure utility class that nobody can instantiate or extend.
 final class TaskSpecifications {
 
+    // Method: task specifications.
     private TaskSpecifications() {
     }
 
@@ -33,15 +35,18 @@ final class TaskSpecifications {
      * rejected: the result is already scoped to the caller and a different id must not reveal anything.
      */
     static Specification<Task> visibleTo(Caller caller, TaskFilter filter) {
+        // Local value conditions: new ArrayList<>().
         List<Specification<Task>> conditions = new ArrayList<>();
         // The visibility rule is always the first condition and can never be removed by a filter.
         conditions.add(visibleTo(caller));
         // Only an assigner may filter by another person.
         if (caller.isAssigner() && filter.assigneeId() != null) {
+            // Add the assignee condition when the filter has one.
             conditions.add(assignedTo(filter.assigneeId()));
         }
         // Optional status filter.
         if (filter.status() != null) {
+            // Add the status condition when the filter has one.
             conditions.add(hasStatus(filter.status()));
         }
         // Combine with AND.
@@ -56,11 +61,13 @@ final class TaskSpecifications {
 
     // WHERE assignee_id = ?
     private static Specification<Task> assignedTo(UUID userId) {
+        // Gives back (task, query, criteria) -> criteria.equal(task.get("assigne....
         return (task, query, criteria) -> criteria.equal(task.get("assignee").get("id"), userId);
     }
 
     // WHERE status = ?
     private static Specification<Task> hasStatus(TaskStatus status) {
+        // Gives back (task, query, criteria) -> criteria.equal(task.get("status"....
         return (task, query, criteria) -> criteria.equal(task.get("status"), status);
     }
 }

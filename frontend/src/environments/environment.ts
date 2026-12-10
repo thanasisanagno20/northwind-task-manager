@@ -16,7 +16,9 @@ export interface Environment {
 
 // The values used at runtime. Both ng serve and the Docker image use these, because the URLs are the same.
 export const environment: Environment = {
+  // Property auth: {.
   auth: {
+    // Property issuer: 'http://localhost:8080/realms/northwind'.
     issuer: 'http://localhost:8080/realms/northwind',
     // Name of the browser app inside Keycloak (a "public" client: it has no secret, it uses PKCE instead).
     clientId: 'task-manager-frontend',

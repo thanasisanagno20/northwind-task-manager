@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class Role (package security).
@@ -12,12 +13,15 @@ import org.springframework.stereotype.Component;
  * derives the computed fields (overdue, allowed transitions) in one place.
  */
 @Component
+// Declares the class TaskMapper.
 class TaskMapper {
 
     // Decides the "overdue" flag.
     private final OverduePolicy overduePolicy;
 
+    // Constructor of TaskMapper: Spring (or the caller) passes the dependencies in here.
     TaskMapper(OverduePolicy overduePolicy) {
+        // Stores overduePolicy in the field overduePolicy.
         this.overduePolicy = overduePolicy;
     }
 
@@ -43,6 +47,7 @@ class TaskMapper {
 
     // The full form used for a single task (adds description and updatedAt).
     TaskDetails toDetails(Task task, Role viewerRole) {
+        // Copy every field into the response, adding the overdue flag and the allowed transitions.
         return new TaskDetails(
                 task.getId(),
                 task.getTitle(),

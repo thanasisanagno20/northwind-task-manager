@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.history.
 package com.northwind.taskmanager.history;
 
 // Imports: test base, demo users, JUnit, the exception we simulate, MockMvc helpers, Mockito.
@@ -41,15 +42,19 @@ class StatusHistoryAtomicityIntegrationTest extends AbstractIntegrationTest {
 
     // Replace the history repository with a mock that we make fail.
     @MockitoBean
+    // Field statusChangeRepository of type StatusChangeRepository.
     private StatusChangeRepository statusChangeRepository;
 
     // Before each test: any attempt to save a history row throws a database error.
     @BeforeEach
     void failHistoryWrites() {
+        // Programs the mock: when(statusChangeRepository.save(any())).thenThrow(new DataIntegrityV...
         when(statusChangeRepository.save(any())).thenThrow(new DataIntegrityViolationException("history write failed"));
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Readable test name in reports: BON-03: a failed history insert on create leaves no task behind
     @DisplayName("BON-03: a failed history insert on create leaves no task behind")
     // Create path: the task insert succeeds but the history insert fails.
     void createIsRolledBack() throws Exception {
@@ -66,8 +71,11 @@ class StatusHistoryAtomicityIntegrationTest extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from task", Integer.class)).isZero();
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Readable test name in reports: BON-03: a failed history insert on a status change keeps the old status and version
     @DisplayName("BON-03: a failed history insert on a status change keeps the old status and version")
+    // Test: status change is rolled back.
     void statusChangeIsRolledBack() throws Exception {
         // Status-change path: a TODO task exists (version 0).
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);
@@ -79,6 +87,7 @@ class StatusHistoryAtomicityIntegrationTest extends AbstractIntegrationTest {
 
         // The status is still TODO and the version unchanged (0): the whole change was rolled back.
         assertThat(fixtures.statusOf(id)).isEqualTo(TaskStatus.TODO);
+        // Checks that jdbc.queryForObject("select version fro... is zero.
         assertThat(jdbc.queryForObject("select version from task where id = ?", Long.class, id)).isZero();
     }
 }

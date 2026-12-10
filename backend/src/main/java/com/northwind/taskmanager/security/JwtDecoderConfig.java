@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // @Bean: a method whose result is managed by Spring.
@@ -36,6 +37,7 @@ import java.util.UUID;
  * public issuer, and nothing is fetched at startup.
  */
 @Configuration(proxyBeanMethods = false)
+// Declares the class JwtDecoderConfig.
 class JwtDecoderConfig {
 
     // Spring injects the three settings (issuer, key URL, audience) bound from application.yml / environment.
@@ -46,6 +48,7 @@ class JwtDecoderConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri()).build();
         // Replace the default checks with our stricter set (see tokenValidator below).
         decoder.setJwtValidator(tokenValidator(properties));
+        // Gives the value of decoder back to the caller.
         return decoder;
     }
 
@@ -71,13 +74,18 @@ class JwtDecoderConfig {
     private static boolean isUuid(String subject) {
         // A token without "sub" is rejected.
         if (subject == null) {
+            // Answers false to the caller.
             return false;
         }
+        // Start of a block where an error is expected and handled.
         try {
             // fromString throws if the text is not a UUID; we only care whether it throws.
             UUID.fromString(subject);
+            // Answers true to the caller.
             return true;
+        // Handles that error here.
         } catch (IllegalArgumentException notUuid) {
+            // Answers false to the caller.
             return false;
         }
     }

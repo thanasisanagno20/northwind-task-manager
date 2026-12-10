@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Imports: the shared test base, the demo users, JUnit, HTTP/MockMvc helpers and Mockito's verify().
@@ -36,8 +37,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Extends the base class, so it gets the database, MockMvc and the mocked Keycloak client.
 class AssigneeCacheIntegrationTest extends AbstractIntegrationTest {
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Readable test name in reports: FR-27: a failed request that filled the assignee cache does not break a later assignment
     @DisplayName("FR-27: a failed request that filled the assignee cache does not break a later assignment")
+    // Test: cache filled by failed request still has persisted assignees.
     void cacheFilledByFailedRequestStillHasPersistedAssignees() throws Exception {
         // Arrange: a task for Bob exists in the database.
         long id = fixtures.insertTask(TestUser.BOB, TaskStatus.TODO);

@@ -13,6 +13,7 @@ import { Environment } from '../../../environments/environment';
  *   (`http://localhost:4200/`)
  */
 export function buildAuthConfig(settings: Environment['auth'], origin: string): AuthConfig {
+  // Gives back {.
   return {
     // Keycloak realm URL; the library downloads its discovery document from here.
     issuer: settings.issuer,

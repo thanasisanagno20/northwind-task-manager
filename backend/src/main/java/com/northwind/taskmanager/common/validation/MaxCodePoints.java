@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.common.validation.
 package com.northwind.taskmanager.common.validation;
 
 // Bean Validation: marks an annotation as a validation rule.
@@ -24,9 +25,13 @@ import java.lang.annotation.Target;
  * layers agree on the limit. {@code null} is valid; combine with {@code @NotNull} or {@code @NotBlank} if required.
  */
 @Documented
+// Names the class that performs the check.
 @Constraint(validatedBy = MaxCodePointsValidator.class)
+// May be placed on fields, methods and parameters.
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER})
+// Kept at runtime so validation can read it.
 @Retention(RetentionPolicy.RUNTIME)
+// The annotation itself.
 public @interface MaxCodePoints {
 
     // The maximum number of characters, written like @MaxCodePoints(200).
@@ -35,7 +40,9 @@ public @interface MaxCodePoints {
     // {value} in the text is replaced by the number above.
     String message() default "must be at most {value} characters";
 
+    // Required by Bean Validation, unused here.
     Class<?>[] groups() default {};
 
+    // Required by Bean Validation, unused here.
     Class<? extends Payload>[] payload() default {};
 }

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Spring Data gives this interface ready-made methods (findById, save, ...) with no implementation code.

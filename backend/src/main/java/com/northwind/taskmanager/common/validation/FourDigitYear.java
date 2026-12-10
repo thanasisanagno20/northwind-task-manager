@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.common.validation.
 package com.northwind.taskmanager.common.validation;
 
 // Bean Validation: marks an annotation as a validation rule.
@@ -28,6 +29,7 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER})
 // Keep it at runtime so the validator can see it (by default annotations vanish after compilation).
 @Retention(RetentionPolicy.RUNTIME)
+// The annotation itself; put it on a LocalDate field.
 public @interface FourDigitYear {
 
     // The error text when the check fails.
@@ -36,5 +38,6 @@ public @interface FourDigitYear {
     // The next two are required by the Bean Validation standard; we do not use them.
     Class<?>[] groups() default {};
 
+    // Required by Bean Validation, unused here.
     Class<? extends Payload>[] payload() default {};
 }

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Our own class Caller (package security).
@@ -14,13 +15,17 @@ import java.util.List;
 
 // All endpoints here live under /api.
 @RestController
+// Base URL path of every method in this controller: "/api".
 @RequestMapping("/api")
+// Declares the class UserController.
 class UserController {
 
     // Source of the list of users a task may be assigned to.
     private final AssigneeDirectory assigneeDirectory;
 
+    // Constructor of UserController: Spring (or the caller) passes the dependencies in here.
     UserController(AssigneeDirectory assigneeDirectory) {
+        // Stores assigneeDirectory in the field assigneeDirectory.
         this.assigneeDirectory = assigneeDirectory;
     }
 
@@ -28,12 +33,14 @@ class UserController {
     // GET /api/me ("Caller caller" is filled in by CallerArgumentResolver from the token).
     @GetMapping("/me")
     CurrentUser me(Caller caller) {
+        // Gives back CurrentUser.from(caller).
         return CurrentUser.from(caller);
     }
 
     // GET /api/users/assignees: only assigners may call it (enforced in SecurityConfig).
     @GetMapping("/users/assignees")
     List<UserRef> assignees(Caller caller) {
+        // Gives back assigneeDirectory.assigneesFor(caller).
         return assigneeDirectory.assigneesFor(caller);
     }
 }

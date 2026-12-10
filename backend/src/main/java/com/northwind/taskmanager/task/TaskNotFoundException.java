@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 /**
@@ -7,7 +8,9 @@ package com.northwind.taskmanager.task;
 // Mapped to HTTP 404.
 public class TaskNotFoundException extends RuntimeException {
 
+    // Method: task not found exception.
     public TaskNotFoundException(long taskId) {
+        // Message used for both a missing task and one the caller may not see.
         super("Task " + taskId + " was not found.");
     }
 }

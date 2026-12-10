@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.common.error.
 package com.northwind.taskmanager.common.error;
 
 // Imports: JUnit, MockMvc standalone setup, simple Spring controller annotations, Hamcrest matchers.
@@ -38,10 +39,13 @@ class GlobalExceptionHandlerTest {
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Readable test name in reports: NFR-11: an unexpected error is a generic 500 with a correlation id and no internals
     @DisplayName("NFR-11: an unexpected error is a generic 500 with a correlation id and no internals")
     // A surprise exception: the client gets a generic 500 with a correlation id, and the message that mentions SQL is never revealed.
     void unexpectedErrorIsGeneric() throws Exception {
+        // Calls GET "/boom".
         mockMvc.perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.type").value("https://northwind.example/problems/internal-error"))
@@ -49,39 +53,55 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.detail", not(containsString("secret SQL"))));
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Readable test name in reports: NFR-13: an optimistic-lock failure from Hibernate is a 409 concurrent-modification
     @DisplayName("NFR-13: an optimistic-lock failure from Hibernate is a 409 concurrent-modification")
     // Hibernate's version-conflict exception is translated to 409 concurrent-modification.
     void optimisticLockIsConflict() throws Exception {
+        // Calls GET "/race".
         mockMvc.perform(get("/race"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value("https://northwind.example/problems/concurrent-modification"));
     }
 
+    // Marks the next method as a test that JUnit runs.
     @Test
+    // Readable test name in reports: SEC-01: an AccessDeniedException from method security is passed on, never turned into a 5...
     @DisplayName("SEC-01: an AccessDeniedException from method security is passed on, never turned into a 500")
     // Access-denied errors must reach Spring Security (which answers 403), not be turned into a 500 here.
     void accessDeniedIsNotSwallowed() {
+        // Assertion: assertThatThrownBy(() -> mockMvc.perform(get("/denied")))
         assertThatThrownBy(() -> mockMvc.perform(get("/denied")))
                 .hasRootCauseInstanceOf(AccessDeniedException.class);
     }
 
+    // Spring MVC controller: its methods answer HTTP requests with JSON.
     @RestController
     // A fake controller whose endpoints just throw the exception under test.
     static class ThrowingController {
 
+        // Handles HTTP GET "/boom".
         @GetMapping("/boom")
+        // Method (returns nothing): boom.
         void boom() {
+            // Stops with the error IllegalStateException("secret SQL: select * from app_user").
             throw new IllegalStateException("secret SQL: select * from app_user");
         }
 
+        // Handles HTTP GET "/race".
         @GetMapping("/race")
+        // Method (returns nothing): race.
         void race() {
+            // Stops with the error ObjectOptimisticLockingFailureException("Task", 1L).
             throw new ObjectOptimisticLockingFailureException("Task", 1L);
         }
 
+        // Handles HTTP GET "/denied".
         @GetMapping("/denied")
+        // Method (returns nothing): denied.
         void denied() {
+            // Stops with the error AccessDeniedException("Access Denied").
             throw new AccessDeniedException("Access Denied");
         }
     }

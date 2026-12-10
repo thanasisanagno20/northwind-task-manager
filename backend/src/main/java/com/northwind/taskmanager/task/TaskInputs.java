@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 /**
@@ -7,6 +8,7 @@ package com.northwind.taskmanager.task;
 // Utility class: only static methods, so it cannot be instantiated.
 final class TaskInputs {
 
+    // Method: task inputs.
     private TaskInputs() {
     }
 
@@ -18,6 +20,7 @@ final class TaskInputs {
 
     /** A blank description means "no description" and is stored as {@code null}; otherwise it is kept as typed. */
     static String normalizeDescription(String description) {
+        // Gives back description == null || description.isBlank() ? null : descr....
         return description == null || description.isBlank() ? null : description;
     }
 }

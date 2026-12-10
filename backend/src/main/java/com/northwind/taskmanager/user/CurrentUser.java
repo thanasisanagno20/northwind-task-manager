@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.user.
 package com.northwind.taskmanager.user;
 
 // Our own class Caller (package security).
@@ -14,6 +15,7 @@ public record CurrentUser(UUID id, String username, String fullName, Role role) 
 
     // Copies the caller's data into the response object (kept separate so the API shape can evolve on its own).
     static CurrentUser from(Caller caller) {
+        // Gives back new CurrentUser(caller.id(), caller.username(), caller.full....
         return new CurrentUser(caller.id(), caller.username(), caller.fullName(), caller.role());
     }
 }

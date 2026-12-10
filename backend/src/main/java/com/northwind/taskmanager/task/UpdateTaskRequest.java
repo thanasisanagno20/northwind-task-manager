@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class FourDigitYear (package common.validation).
@@ -21,16 +22,22 @@ import java.util.UUID;
 public record UpdateTaskRequest(
         // Same rules as when creating.
         @NotBlank @MaxCodePoints(TaskLimits.TITLE_MAX) String title,
+        // Description: optional, limited in characters as people see them.
         @MaxCodePoints(TaskLimits.DESCRIPTION_MAX) String description,
+        // Validation: must be present.
         @NotNull Priority priority,
+        // Validation: must be present.
         @NotNull @FourDigitYear LocalDate dueDate,
+        // Validation: must be present.
         @NotNull UUID assigneeId,
         // The version the user was looking at; Long (object) rather than long so that "missing" can be detected as null.
         @NotNull Long version) {
 
     // Same input cleaning as when creating.
     public UpdateTaskRequest {
+        // Trim the title before validation runs.
         title = TaskInputs.normalizeTitle(title);
+        // Trim the description; an empty one becomes null.
         description = TaskInputs.normalizeDescription(description);
     }
 }

@@ -22,21 +22,27 @@ import { Notifier } from '../notifications/notifier';
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   // Only API calls are handled; everything else passes through.
   if (!isApiUrl(request.url)) {
+    // Gives back next(request).
     return next(request);
   }
+  // Local value notifier: inject(Notifier)
   const notifier = inject(Notifier);
   // Let the request proceed and watch its result for errors.
   return next(request).pipe(
     catchError((error: unknown) => {
+      // Condition: error instanceof HttpErrorResponse.
       if (error instanceof HttpErrorResponse) {
         // Forbidden: the user's role does not allow the action.
         if (error.status === 403) {
+          // Call error on notifier.
           notifier.error('You are not allowed to do that.');
           // Status 0 means the browser never got an answer (server down, offline).
         } else if (error.status === 0) {
+          // Call error on notifier.
           notifier.error('The server could not be reached. Check your connection and try again.');
           // Server errors; 503 (Keycloak down) is left to the screen that knows its context.
         } else if (error.status >= 500 && error.status !== 503) {
+          // Call error on notifier.
           notifier.error('Something went wrong on the server. Please try again.');
         }
       }

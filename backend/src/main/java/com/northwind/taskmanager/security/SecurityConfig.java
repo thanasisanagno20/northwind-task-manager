@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.security.
 package com.northwind.taskmanager.security;
 
 // Our own filter that mirrors the logged-in Keycloak user into the local database.
@@ -42,14 +43,17 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Configuration(proxyBeanMethods = false)
 // Switches on annotation-based checks (@PreAuthorize) used in the service layer as a second line of defence.
 @EnableMethodSecurity
+// Declares the class SecurityConfig.
 class SecurityConfig {
 
     // Role names as plain strings ("ASSIGNER"); hasRole() adds the "ROLE_" prefix itself.
     private static final String ASSIGNER = Role.ASSIGNER.name();
+    // Constant ASSIGNEE = Role.ASSIGNEE.name().
     private static final String ASSIGNEE = Role.ASSIGNEE.name();
 
     // Spring calls this method once at startup and uses the returned chain for every HTTP request.
     @Bean
+    // Defines the rules every request goes through.
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
                                                // Writes a 401 answer as JSON (RFC 9457) when the token is missing or bad.
                                                ProblemDetailAuthenticationEntryPoint authenticationEntryPoint,
@@ -59,7 +63,9 @@ class SecurityConfig {
                                                UserService userService,
                                                // Several resolvers exist; this name picks the standard one.
                                                @Qualifier("handlerExceptionResolver")
+                                               // The resolver lets filters report errors in the same JSON format.
                                                HandlerExceptionResolver exceptionResolver) throws Exception {
+        // Start of the fluent configuration of the security rules (details follow).
         http
                 // Only bearer tokens are accepted, never cookies, so there is no ambient credential to forge (CSRF).
                 // CSRF protection is therefore switched off: it only matters when the browser attaches credentials itself.
@@ -107,9 +113,11 @@ class SecurityConfig {
 
     // Builds the converter that reads Keycloak's nested "realm_access.roles" claim (see KeycloakRealmRoleConverter).
     private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+        // Local value converter: new JwtAuthenticationConverter().
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         // Replace Spring's default scope-based authorities with our realm-role based ones.
         converter.setJwtGrantedAuthoritiesConverter(new KeycloakRealmRoleConverter());
+        // Gives the value of converter back to the caller.
         return converter;
     }
 }

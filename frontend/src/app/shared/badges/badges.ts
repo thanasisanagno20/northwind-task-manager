@@ -36,27 +36,41 @@ const BADGE_STYLES = `
   // Puts the status on the element as data-status="DONE", so the CSS below can colour by status.
   host: { '[attr.data-status]': 'status()' },
   styles: `
+    /* Insert the shared badge styles here. */
     ${BADGE_STYLES}
+    /* Style rule for :host. */
     :host {
+      /* Background: var(--mat-sys-surface-container-high). */
       background: var(--mat-sys-surface-container-high);
+      /* Text color: var(--mat-sys-on-surface). */
       color: var(--mat-sys-on-surface);
+      /* Style border-color: var(--mat-sys-outline-variant). */
       border-color: var(--mat-sys-outline-variant);
     }
     /* Colours differ per status; the text always says the status too (colour is only an extra cue). */
     :host([data-status='IN_PROGRESS']) {
+      /* Background: var(--mat-sys-primary-container). */
       background: var(--mat-sys-primary-container);
+      /* Text color: var(--mat-sys-on-primary-container). */
       color: var(--mat-sys-on-primary-container);
     }
+    /* Style rule for :host([data-status='BLOCKED']). */
     :host([data-status='BLOCKED']) {
+      /* Background: var(--mat-sys-tertiary-container). */
       background: var(--mat-sys-tertiary-container);
+      /* Text color: var(--mat-sys-on-tertiary-container). */
       color: var(--mat-sys-on-tertiary-container);
     }
+    /* Style rule for :host([data-status='DONE']). */
     :host([data-status='DONE']) {
+      /* Background: var(--mat-sys-secondary-container). */
       background: var(--mat-sys-secondary-container);
+      /* Text color: var(--mat-sys-on-secondary-container). */
       color: var(--mat-sys-on-secondary-container);
     }
   `,
 })
+// Declares the class StatusBadge.
 export class StatusBadge {
   // Required input: the parent must pass a status.
   readonly status = input.required<TaskStatus>();
@@ -71,18 +85,25 @@ export class StatusBadge {
   template: `{{ priority() | priorityLabel }}`,
   host: { '[attr.data-priority]': 'priority()' },
   styles: `
+    /* Insert the shared badge styles here. */
     ${BADGE_STYLES}
+    /* Style rule for :host. */
     :host {
+      /* Style border-color: var(--mat-sys-outline-variant). */
       border-color: var(--mat-sys-outline-variant);
     }
     /* HIGH is bold with a red outline. */
     :host([data-priority='HIGH']) {
+      /* Text weight: 700. */
       font-weight: 700;
+      /* Style border-color: var(--mat-sys-error). */
       border-color: var(--mat-sys-error);
+      /* Text color: var(--mat-sys-error). */
       color: var(--mat-sys-error);
     }
   `,
 })
+// Declares the class PriorityBadge.
 export class PriorityBadge {
   // Required input: the priority to show.
   readonly priority = input.required<Priority>();
@@ -95,12 +116,18 @@ export class PriorityBadge {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `Overdue`,
   styles: `
+    /* Insert the shared badge styles here. */
     ${BADGE_STYLES}
+    /* Style rule for :host. */
     :host {
+      /* Background: var(--mat-sys-error-container). */
       background: var(--mat-sys-error-container);
+      /* Text color: var(--mat-sys-on-error-container). */
       color: var(--mat-sys-on-error-container);
+      /* Text weight: 700. */
       font-weight: 700;
     }
   `,
 })
+// Declares the class OverdueBadge.
 export class OverdueBadge {}

@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.task.
 package com.northwind.taskmanager.task;
 
 // Our own class Role (package security).
@@ -47,6 +48,7 @@ public enum TaskStatus {
     public static boolean canTransition(TaskStatus from, TaskStatus to, Role role) {
         // "Moving" to the status it already has is not a transition, for any role.
         if (from == to) {
+            // Answers false to the caller.
             return false;
         }
         // A switch expression: it must cover every Role value, so adding a role later breaks the build until handled.

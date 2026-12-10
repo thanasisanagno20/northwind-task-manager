@@ -1,3 +1,4 @@
+// Package of this file: com.northwind.taskmanager.common.time.
 package com.northwind.taskmanager.common.time;
 
 // Spring Boot: binds settings from application.yml to a class.
@@ -13,5 +14,6 @@ import java.time.ZoneId;
  */
 // Reads "app.time-zone"; when it is absent the default Europe/Athens applies.
 @ConfigurationProperties("app")
+// Declares the record BusinessTimeProperties.
 public record BusinessTimeProperties(@DefaultValue("Europe/Athens") ZoneId timeZone) {
 }
