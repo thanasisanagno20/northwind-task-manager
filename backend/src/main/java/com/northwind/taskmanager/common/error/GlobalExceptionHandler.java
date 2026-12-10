@@ -96,7 +96,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(KeycloakUnavailableException.class)
     ProblemDetail handleKeycloakUnavailable(KeycloakUnavailableException exception) {
         // Log the real cause for operators; the client only gets a generic message.
-        log.warn("Keycloak Admin API unavailable: {}", exception.getCause().toString());
+        // The cause is normally set, but fall back to the exception itself so logging can never throw a NullPointerException.
+        Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+        log.warn("Keycloak Admin API unavailable: {}", cause.toString());
         return ProblemType.KEYCLOAK_UNAVAILABLE.toProblem(
                 "The user directory is temporarily unavailable. Please try again shortly.");
     }
