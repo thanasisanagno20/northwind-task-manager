@@ -27,9 +27,16 @@ jobs:
           java-version: '21'
           cache: maven
       # Compile, run all tests, and build the jar. -B = batch mode (plain log output).
+      # -Pcoverage also records which lines the tests ran and writes an HTML coverage report.
       - name: Maven verify
         working-directory: backend
-        run: ./mvnw -B verify
+        run: ./mvnw -B verify -Pcoverage
+      # Keep the coverage report with the job so it can be downloaded and opened.
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/target/site/jacoco
 
   # ---------- frontend: lint, unit tests and the production build ----------
   frontend:
