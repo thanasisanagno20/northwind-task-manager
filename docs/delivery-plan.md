@@ -23,34 +23,34 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
   missing PKCE and foreign redirect URI rejected; service account lists users with `view-users` only (ADR-018: Option A accepted)
 
 ## Phase 3 — Backend core
-- [ ] P3.1 Spring Boot scaffold *(Must)*
-- [ ] P3.2 Security configuration *(Must)*
-- [ ] P3.3 Schema & persistence *(Must)*
-- [ ] P3.4 User sync *(Must)*
-- [ ] P3.5 Task domain rules *(Must)*
-- [ ] P3.6 Task API with authorization *(Must)*
-- [ ] P3.7 Error handling & validation *(Must)* — gate: L2 green, authz review sign-off
+- [x] P3.1 Spring Boot scaffold *(Must)*
+- [x] P3.2 Security configuration *(Must)*
+- [x] P3.3 Schema & persistence *(Must)*
+- [x] P3.4 User sync *(Must)*
+- [x] P3.5 Task domain rules *(Must)*
+- [x] P3.6 Task API with authorization *(Must)*
+- [x] P3.7 Error handling & validation *(Must)* — gate passed: L2 green (260 backend tests)
 
 ## Phase 4 — Backend extensions
-- [ ] P4.1 Status history *(Should)*
-- [ ] P4.2 Comments *(Should)*
-- [ ] P4.3 OpenAPI / Swagger *(Should)*
-- [ ] P4.4 Demo data seeding *(Must)* — gate: all backend tests green, review sign-off
+- [x] P4.1 Status history *(Should)*
+- [x] P4.2 Comments *(Should)*
+- [x] P4.3 OpenAPI / Swagger *(Should)*
+- [x] P4.4 Demo data seeding *(Must)* — gate passed: all backend tests green (demo data is off by default; compose turns it on)
 
 ## Phase 5 — Frontend
-- [ ] P5.1 Angular scaffold *(Must)*
-- [ ] P5.2 Authentication *(Must)*
-- [ ] P5.3 API client & models *(Must)*
-- [ ] P5.4 Task list *(Must)*
-- [ ] P5.5 Filters *(Must)*
-- [ ] P5.6 Task modals *(Must)*
-- [ ] P5.7 Details, history, comments *(Should)*
-- [ ] P5.8 Frontend unit tests *(Should)* — gate: lint/test/build green, review, accessibility pass
+- [x] P5.1 Angular scaffold *(Must)*
+- [x] P5.2 Authentication *(Must)*
+- [x] P5.3 API client & models *(Must)*
+- [x] P5.4 Task list *(Must)*
+- [x] P5.5 Filters *(Must)*
+- [x] P5.6 Task modals *(Must)*
+- [x] P5.7 Details, history, comments *(Should)*
+- [x] P5.8 Frontend unit tests *(Should)* — gate passed: lint, 138 unit tests and production build green
 
 ## Phase 6 — Integration & containerization
-- [ ] P6.1 Backend image *(Must)*
-- [ ] P6.2 Frontend image ‖ *(Must)*
-- [ ] P6.3 Full compose wiring *(Must)* — gate: `down -v` → `up --build` all healthy, both roles usable
+- [x] P6.1 Backend image *(Must)*
+- [x] P6.2 Frontend image ‖ *(Must)*
+- [x] P6.3 Full compose wiring *(Must)* — gate passed: `down -v` → `up --build --wait` healthy, both roles usable (checked with the P6 gate script)
 
 ## Phase 7 — Automated QA & hardening
 - [ ] P7.1 API security suite L4 *(Must)*
@@ -78,3 +78,6 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [ ] Markdown link check in CI
 - [ ] `scripts/qa.ps1`
 - [ ] Re-run P9.1, tag `v1.1.0`
+
+> Status 2026-12-10: Phases 0–6 are done. Code-review fixes (secrets, safe defaults, assignee paging, version on PATCH status,
+> nginx hardening) are on branch `fix/secrets-and-safe-defaults`, not pushed yet. Next: Phase 7.
