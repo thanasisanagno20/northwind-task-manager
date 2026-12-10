@@ -53,9 +53,9 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [x] P6.3 Full compose wiring *(Must)* — gate passed: `down -v` → `up --build --wait` healthy, both roles usable (checked with the P6 gate script)
 
 ## Phase 7 — Automated QA & hardening
-- [ ] P7.1 API security suite L4 *(Must)*
+- [x] P7.1 API security suite L4 *(Must)* — `scripts/api-security-suite.mjs`, 33 checks against the running stack, all green
 - [ ] P7.2 E2E UI suite L5 *(Should)*
-- [ ] P7.3 CI pipeline *(Must)*
+- [~] P7.3 CI pipeline *(Must)* — `.github/workflows/ci.yml` written (backend + coverage, frontend, stack + suite); not yet run on GitHub
 - [ ] P7.5 Full review pass *(Must)* — gate: CI green on `main`, zero open high findings
 
 ## Phase 8 — Documentation

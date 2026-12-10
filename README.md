@@ -95,7 +95,7 @@ scripts/    Quality scripts (API security suite)
 
 ```bash
 # Backend: unit and integration tests; the integration tests start a real PostgreSQL with Testcontainers (Docker must run)
-cd backend && ./mvnw verify
+cd backend && ./mvnw verify          # add -Pcoverage for an HTML coverage report in target/site/jacoco
 
 # Frontend: lint, unit tests, production build
 cd frontend && npm ci && npm run lint && npm test -- --watch=false && npm run build
