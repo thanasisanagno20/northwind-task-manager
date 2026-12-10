@@ -1,0 +1,83 @@
+# Continuous integration: runs on every push and pull request and answers one question: "does it still work?".
+# Three independent jobs run in parallel: backend tests, frontend checks, and the whole stack with the API security suite.
+name: CI
+
+# When to run: on every pull request, and on every push to main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow only needs to read the repository; giving it no more rights is safer.
+permissions:
+  contents: read
+
+jobs:
+  # ---------- backend: unit and integration tests (the integration tests start PostgreSQL with Testcontainers) ----------
+  backend:
+    # A fresh Ubuntu virtual machine; GitHub's runners already have Docker, which Testcontainers needs.
+    runs-on: ubuntu-latest
+    steps:
+      # Download the repository's files into the runner.
+      - uses: actions/checkout@v4
+      # Install Java 21 (the same as the Docker image); "cache: maven" keeps downloaded libraries between runs.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Compile, run all tests, and build the jar. -B = batch mode (plain log output).
+      - name: Maven verify
+        working-directory: backend
+        run: ./mvnw -B verify
+
+  # ---------- frontend: lint, unit tests and the production build ----------
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Node 24, the same major version as the Docker image; "cache: npm" keeps downloaded packages between runs.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Install exactly the versions in package-lock.json.
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      # Static checks (code style, template accessibility).
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+      # Unit tests once (no watch mode).
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test -- --watch=false
+      # The production build must succeed (it also enforces the size budgets).
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  # ---------- whole stack: start everything with docker compose and attack it from outside ----------
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Exactly what a reviewer does: build and start all services and wait until they are healthy.
+      - name: Start the stack
+        run: docker compose up --build --wait
+      # The API security suite signs in through the real login page (PKCE) and checks 401/403/404/409, headers and more.
+      - name: API security suite
+        run: node scripts/api-security-suite.mjs
+      # If anything failed, keep the container logs in the job output so the cause can be read.
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+      # Always remove containers and volumes, even after a failure.
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
