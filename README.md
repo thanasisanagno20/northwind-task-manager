@@ -36,7 +36,7 @@ docker compose logs secrets-init
 | `bob`, `carol`, `dave` | assignee | see only their own tasks; move them along the allowed status flow; comment on them |
 
 The Keycloak admin console is at <http://localhost:8080> (user `admin`, password also in the `secrets-init` log).
-The interactive API documentation (Swagger UI, with a real sign-in) is at <http://localhost:8081/swagger-ui.html>.
+The interactive API documentation (Swagger UI, with a real sign-in) is at <http://localhost:8081/swagger-ui.html>. The same description as a file: [docs/openapi.json](docs/openapi.json).
 
 ### Start over
 
