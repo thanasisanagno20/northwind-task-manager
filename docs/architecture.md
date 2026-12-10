@@ -7,7 +7,7 @@ the HTTP contract is in [api-contract.md](api-contract.md).
 ## 1. System context (C4 level 1)
 
 ```mermaid
-flowchart LR
+flowchart TD
     lead["Team lead<br/>(assigner)"]
     member["Team member<br/>(assignee)"]
     tm["Northwind Task Manager<br/>(web app)"]
@@ -24,7 +24,7 @@ About 15 people use one shared instance. There is no external system other than 
 ## 2. Containers (C4 level 2)
 
 ```mermaid
-flowchart LR
+flowchart TD
     browser["Browser<br/>Angular SPA"]
     subgraph compose["docker compose network"]
         fe["frontend<br/>nginx: static SPA + reverse proxy<br/>:4200 → 8080 in container"]
