@@ -1,6 +1,10 @@
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
+// Our own code from ./due-date.pipe: DueDatePipe.
 import { DueDatePipe } from './due-date.pipe';
+// Our own code from ./labels.pipe: PriorityLabelPipe, StatusLabelPipe.
 import { PriorityLabelPipe, StatusLabelPipe } from './labels.pipe';
+// Our own code from ./role-label.pipe: RoleLabelPipe.
 import { RoleLabelPipe } from './role-label.pipe';
 
 describe('shared pipes', () => {

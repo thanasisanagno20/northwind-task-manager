@@ -1,8 +1,11 @@
 package com.northwind.taskmanager.common.time;
 
+// Spring Boot: binds settings from application.yml to a class.
 import org.springframework.boot.context.properties.ConfigurationProperties;
+// Spring Boot: default for a missing setting.
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
 
 /**

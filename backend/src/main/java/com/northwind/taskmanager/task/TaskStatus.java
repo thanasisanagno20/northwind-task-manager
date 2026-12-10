@@ -1,11 +1,17 @@
 package com.northwind.taskmanager.task;
 
+// Our own class Role (package security).
 import com.northwind.taskmanager.security.Role;
 
+// JDK: helpers for arrays.
 import java.util.Arrays;
+// JDK: efficient set of enum values.
 import java.util.EnumSet;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: key to value collection.
 import java.util.Map;
+// JDK: collection without duplicates.
 import java.util.Set;
 
 /**

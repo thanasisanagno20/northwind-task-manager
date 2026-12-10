@@ -1,10 +1,18 @@
+// Angular HTTP client and interceptors: provideHttpClient.
 import { provideHttpClient } from '@angular/common/http';
+// Angular fake HTTP backend for tests: HttpTestingController, provideHttpClientTesting.
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
+// Our own code from ./comment-api: CommentApi.
 import { CommentApi } from './comment-api';
+// Our own code from ./history-api: HistoryApi.
 import { HistoryApi } from './history-api';
+// Our own code from ./models: CreateTaskRequest.
 import { CreateTaskRequest } from './models';
+// Our own code from ./task-api: TaskApi.
 import { TaskApi } from './task-api';
+// Our own code from ./user-api: UserApi.
 import { UserApi } from './user-api';
 
 describe('API clients', () => {

@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.user;
 
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /** A user as read from the Keycloak Admin API. */

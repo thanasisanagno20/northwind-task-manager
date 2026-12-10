@@ -4,11 +4,17 @@ import { DestroyRef, DOCUMENT, Injectable, computed, inject, signal } from '@ang
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 // The OIDC library's main service (login redirect, token storage and renewal).
 import { OAuthService } from 'angular-oauth2-oidc';
+// Our own code from ../../../environments/environment: environment.
 import { environment } from '../../../environments/environment';
+// Our own code from ../api/models: CurrentUser.
 import { CurrentUser } from '../api/models';
+// Our own code from ../api/user-api: UserApi.
 import { UserApi } from '../api/user-api';
+// Our own code from ./auth.config: buildAuthConfig.
 import { buildAuthConfig } from './auth.config';
+// Our own code from ./auth.models: AuthStatus, Role, SessionUser.
 import { AuthStatus, Role, SessionUser } from './auth.models';
+// Our own code from ./jwt: decodeJwtPayload.
 import { decodeJwtPayload } from './jwt';
 
 /**

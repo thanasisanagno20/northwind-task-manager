@@ -2,17 +2,27 @@ package com.northwind.taskmanager.support;
 
 // Imports: the Keycloak client we replace with a mock, Spring test tools, MockMvc (calls controllers without a real server).
 import com.northwind.taskmanager.user.KeycloakAdminClient;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// Spring: inject a bean here.
 import org.springframework.beans.factory.annotation.Autowired;
+// Spring Boot test: provides MockMvc for HTTP-level tests.
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+// Spring Boot test: starts the full application context.
 import org.springframework.boot.test.context.SpringBootTest;
+// Spring: pull another configuration class in.
 import org.springframework.context.annotation.Import;
+// Spring: plain SQL helper.
 import org.springframework.jdbc.core.JdbcTemplate;
+// Spring test: replaces a bean with a Mockito mock.
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+// Spring test: calls controllers without a real server.
 import org.springframework.test.web.servlet.MockMvc;
 
+// JDK: ordered collection.
 import java.util.List;
 
+// Mockito: define a mock's answer.
 import static org.mockito.Mockito.when;
 
 /**

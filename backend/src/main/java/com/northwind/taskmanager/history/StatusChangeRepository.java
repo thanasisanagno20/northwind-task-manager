@@ -1,8 +1,11 @@
 package com.northwind.taskmanager.history;
 
+// Spring Data JPA: load listed relations in the same query.
 import org.springframework.data.jpa.repository.EntityGraph;
+// Spring Data: ready-made CRUD repository.
 import org.springframework.data.jpa.repository.JpaRepository;
 
+// JDK: ordered collection.
 import java.util.List;
 
 public interface StatusChangeRepository extends JpaRepository<StatusChange, Long> {

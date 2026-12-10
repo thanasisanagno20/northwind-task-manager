@@ -2,20 +2,34 @@ package com.northwind.taskmanager.history;
 
 // Imports: test base, demo users, JUnit, the exception we simulate, MockMvc helpers, Mockito.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: a database constraint was violated.
 import org.springframework.dao.DataIntegrityViolationException;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: replaces a bean with a Mockito mock.
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Mockito: matches any argument.
 import static org.mockito.ArgumentMatchers.any;
+// Mockito: define a mock's answer.
 import static org.mockito.Mockito.when;
+// MockMvc: builds a PATCH request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**

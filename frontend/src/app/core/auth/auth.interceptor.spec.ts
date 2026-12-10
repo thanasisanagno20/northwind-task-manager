@@ -5,9 +5,13 @@ import {
   provideHttpClient,
   withInterceptors,
 } from '@angular/common/http';
+// Angular fake HTTP backend for tests: HttpTestingController, provideHttpClientTesting.
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
+// Our own code from ./auth.interceptor: authInterceptor, isApiUrl.
 import { authInterceptor, isApiUrl } from './auth.interceptor';
+// Our own code from ./auth.service: AuthService.
 import { AuthService } from './auth.service';
 
 /** Lets promise-based token lookups settle so the request reaches the testing backend. */

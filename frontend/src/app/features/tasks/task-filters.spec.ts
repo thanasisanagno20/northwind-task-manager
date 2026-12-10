@@ -1,10 +1,16 @@
 // Harnesses drive Material components like a user would.
 import { HarnessLoader } from '@angular/cdk/testing';
+// Angular CDK harness loader for TestBed: TestbedHarnessEnvironment.
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+// Angular test helpers (TestBed and friends): ComponentFixture, TestBed.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Angular Material select test harness: MatSelectHarness.
 import { MatSelectHarness } from '@angular/material/select/testing';
+// Our own code from ../../core/api/models: TaskFilter.
 import { TaskFilter } from '../../core/api/models';
+// Our own code from ../../../testing/fixtures: BOB, CAROL.
 import { BOB, CAROL } from '../../../testing/fixtures';
+// Our own code from ./task-filters: TaskFilters.
 import { TaskFilters } from './task-filters';
 
 describe('TaskFilters', () => {

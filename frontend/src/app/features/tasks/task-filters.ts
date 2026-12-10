@@ -1,9 +1,14 @@
+// Angular core: ChangeDetectionStrategy, Component, input, output.
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+// Angular Material buttons: MatButtonModule.
 import { MatButtonModule } from '@angular/material/button';
 // Material form field and dropdown components.
 import { MatFormFieldModule } from '@angular/material/form-field';
+// Angular Material select (drop-down): MatSelectModule.
 import { MatSelectModule } from '@angular/material/select';
+// Our own code from ../../core/api/models: TASK_STATUSES, TaskFilter, TaskStatus, UserRef.
 import { TASK_STATUSES, TaskFilter, TaskStatus, UserRef } from '../../core/api/models';
+// Our own code from ../../shared/pipes/labels.pipe: StatusLabelPipe.
 import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
 
 /**

@@ -12,9 +12,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 // The next three are part of the resolver method signature; we do not use them.
 import org.springframework.web.bind.support.WebDataBinderFactory;
+// Spring MVC: raw web request access.
 import org.springframework.web.context.request.NativeWebRequest;
 // Interface for "fill this controller parameter with a value".
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+// Spring MVC: view state passed to argument resolvers.
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /** Lets controller methods declare a {@link Caller} parameter instead of unpacking the JWT themselves. */

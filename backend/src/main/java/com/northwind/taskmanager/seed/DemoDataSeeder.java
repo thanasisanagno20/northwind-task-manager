@@ -1,23 +1,41 @@
 package com.northwind.taskmanager.seed;
 
+// Our own class BusinessTimeProperties (package common.time).
 import com.northwind.taskmanager.common.time.BusinessTimeProperties;
+// Our own class Priority (package task).
 import com.northwind.taskmanager.task.Priority;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// Logging handle for the class (SLF4J or Logback flavour, see usage).
 import org.slf4j.Logger;
+// SLF4J: creates a logger for a class.
 import org.slf4j.LoggerFactory;
+// Spring: plain SQL helper.
 import org.springframework.jdbc.core.JdbcTemplate;
+// Spring: generic managed bean.
 import org.springframework.stereotype.Component;
+// Spring: begins, commits and rolls back transactions.
 import org.springframework.transaction.PlatformTransactionManager;
+// Spring: transaction in code, we choose the lines.
 import org.springframework.transaction.support.TransactionTemplate;
 
+// JDK: SQL timestamp type.
 import java.sql.Timestamp;
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
+// JDK: units of time (days, seconds ...).
 import java.time.temporal.ChronoUnit;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

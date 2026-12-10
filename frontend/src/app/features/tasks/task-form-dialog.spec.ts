@@ -1,8 +1,14 @@
+// Angular HTTP client and interceptors: provideHttpClient.
 import { provideHttpClient } from '@angular/common/http';
+// Angular fake HTTP backend for tests: HttpTestingController, provideHttpClientTesting.
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+// Angular test helpers (TestBed and friends): ComponentFixture, TestBed.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Angular Material dialogs: MAT_DIALOG_DATA, MatDialogRef.
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+// Our own code from ../../../testing/fixtures: BOB, CAROL, aTaskDetails.
 import { BOB, CAROL, aTaskDetails } from '../../../testing/fixtures';
+// Our own code from ./task-form-dialog: TaskFormDialog, TaskFormDialogData.
 import { TaskFormDialog, TaskFormDialogData } from './task-form-dialog';
 
 describe('TaskFormDialog', () => {

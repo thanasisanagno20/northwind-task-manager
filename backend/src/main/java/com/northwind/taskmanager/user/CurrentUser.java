@@ -1,8 +1,11 @@
 package com.northwind.taskmanager.user;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Our own class Role (package security).
 import com.northwind.taskmanager.security.Role;
 
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /** Response of {@code GET /api/me}: who the frontend is talking to and which UI to show. */

@@ -2,34 +2,61 @@ package com.northwind.taskmanager.user;
 
 // Imports: the fake clock, logback (to capture log lines), JUnit, Spring's mock REST server and AssertJ.
 import com.northwind.taskmanager.support.MutableClock;
+// Logback log level (INFO, ERROR ...), used in tests to capture logs.
 import ch.qos.logback.classic.Level;
+// Logging handle for the class (SLF4J or Logback flavour, see usage).
 import ch.qos.logback.classic.Logger;
+// One captured log record, read by tests.
 import ch.qos.logback.classic.spi.ILoggingEvent;
+// Log appender that keeps records in a list so a test can inspect them.
 import ch.qos.logback.core.read.ListAppender;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// SLF4J: creates a logger for a class.
 import org.slf4j.LoggerFactory;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: GET, POST, PUT ...
 import org.springframework.http.HttpMethod;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: how many calls a fake server expects.
 import org.springframework.test.web.client.ExpectedCount;
+// Spring test: fake server for RestClient calls.
 import org.springframework.test.web.client.MockRestServiceServer;
+// Spring: HTTP client used to call Keycloak.
 import org.springframework.web.client.RestClient;
 
+// JDK: input/output failure.
 import java.io.IOException;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: key to value collection.
 import java.util.Map;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+// Spring test: check or set the request or response body.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+// Spring test: check or set a header.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+// Spring test: check the HTTP method of a call.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+// Spring test: check the URL of a call.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+// Spring test: fake server throws.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+// Spring test: fake server answers 500.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+// Spring test: fake server answers 200.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /** Exercises the real HTTP exchange with Keycloak against a stubbed server (ADR-018 option A). */

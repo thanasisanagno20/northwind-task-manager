@@ -1,10 +1,15 @@
 package com.northwind.taskmanager.task;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Spring Data JPA: building block for dynamic queries.
 import org.springframework.data.jpa.domain.Specification;
 
+// JDK: growable list.
 import java.util.ArrayList;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

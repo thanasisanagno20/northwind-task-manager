@@ -1,6 +1,8 @@
 // input() declares a value the parent component passes in (a signal-based @Input).
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+// Our own code from ../../core/api/models: Priority, TaskStatus.
 import { Priority, TaskStatus } from '../../core/api/models';
+// Our own code from ../pipes/labels.pipe: PriorityLabelPipe, StatusLabelPipe.
 import { PriorityLabelPipe, StatusLabelPipe } from '../pipes/labels.pipe';
 
 /*

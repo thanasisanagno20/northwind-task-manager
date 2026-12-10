@@ -1,3 +1,4 @@
+// Angular core: ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,17 +8,25 @@ import {
   inject,
   signal,
 } from '@angular/core';
+// Angular bridge between signals and RxJS: takeUntilDestroyed.
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 // Reactive forms: the form's structure and rules live in code (FormGroup/FormControl), not in the template.
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+// Angular Material buttons: MatButtonModule.
 import { MatButtonModule } from '@angular/material/button';
 // MatDialogRef lets the dialog close itself and return a value to whoever opened it.
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+// Angular Material form field wrapper: MatFormFieldModule.
 import { MatFormFieldModule } from '@angular/material/form-field';
+// Angular Material text input: MatInputModule.
 import { MatInputModule } from '@angular/material/input';
+// Angular Material progress bar: MatProgressBarModule.
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+// Angular Material select (drop-down): MatSelectModule.
 import { MatSelectModule } from '@angular/material/select';
+// RxJS streams (Observables): Observable.
 import { Observable } from 'rxjs';
+// Our own code from ../../core/api/models: CreateTaskRequest, PRIORITIES, Priority, TaskDetails, UserRef.
 import {
   CreateTaskRequest,
   PRIORITIES,
@@ -25,6 +34,7 @@ import {
   TaskDetails,
   UserRef,
 } from '../../core/api/models';
+// Our own code from ../../core/api/problem-details: ProblemDetail, applyProblemToForm, isProblemKind, problemMessage, toProblem.
 import {
   ProblemDetail,
   applyProblemToForm,
@@ -32,10 +42,15 @@ import {
   problemMessage,
   toProblem,
 } from '../../core/api/problem-details';
+// Our own code from ../../core/api/task-limits: TASK_LIMITS.
 import { TASK_LIMITS } from '../../core/api/task-limits';
+// Our own code from ../../core/api/task-api: TaskApi.
 import { TaskApi } from '../../core/api/task-api';
+// Our own code from ../../core/api/user-api: UserApi.
 import { UserApi } from '../../core/api/user-api';
+// Our own code from ../../shared/pipes/labels.pipe: PriorityLabelPipe.
 import { PriorityLabelPipe } from '../../shared/pipes/labels.pipe';
+// Our own code from ./task-form.validators: controlError, isoDate, maxTrimmedLength, notBlank, trimmedLength.
 import {
   controlError,
   isoDate,

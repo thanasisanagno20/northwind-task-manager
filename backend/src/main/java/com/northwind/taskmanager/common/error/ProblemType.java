@@ -1,9 +1,13 @@
 package com.northwind.taskmanager.common.error;
 
+// Spring: HTTP status codes.
 import org.springframework.http.HttpStatus;
+// Spring: RFC 9457 error body (application/problem+json).
 import org.springframework.http.ProblemDetail;
 
+// JDK: a web address.
 import java.net.URI;
+// JDK: a value that may be absent.
 import java.util.Optional;
 
 /**

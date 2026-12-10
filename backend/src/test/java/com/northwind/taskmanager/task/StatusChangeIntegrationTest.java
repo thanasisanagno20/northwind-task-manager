@@ -2,20 +2,34 @@ package com.northwind.taskmanager.task;
 
 // Imports: test base, demo users, MockMvc/Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: result of a MockMvc call to assert on.
 import org.springframework.test.web.servlet.ResultActions;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Hamcrest: collection contains these items in order.
 import static org.hamcrest.Matchers.contains;
+// Hamcrest: text contains a substring.
 import static org.hamcrest.Matchers.containsString;
+// Hamcrest: collection is empty.
 import static org.hamcrest.Matchers.empty;
+// Hamcrest: negates a matcher.
 import static org.hamcrest.Matchers.not;
+// MockMvc: builds a PATCH request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+// MockMvc: builds a PUT request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end tests of PATCH /api/tasks/{id}/status: the workflow rules plus the check order (ownership, version, transition).

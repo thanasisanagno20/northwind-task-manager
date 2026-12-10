@@ -2,24 +2,42 @@ package com.northwind.taskmanager.comment;
 
 // Imports: test base, demo users, TaskStatus, HTTP and MockMvc helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: HTTP header names and values.
 import org.springframework.http.HttpHeaders;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: result of a MockMvc call to assert on.
 import org.springframework.test.web.servlet.ResultActions;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Hamcrest: collection contains these items in order.
 import static org.hamcrest.Matchers.contains;
+// Hamcrest: collection has this size.
 import static org.hamcrest.Matchers.hasSize;
+// MockMvc: builds a DELETE request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: builds a PATCH request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// Spring test: check or set a header.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end tests of the comments endpoints.

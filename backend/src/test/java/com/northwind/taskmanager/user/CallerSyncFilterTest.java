@@ -2,24 +2,42 @@ package com.northwind.taskmanager.user;
 
 // Imports: JUnit, Spring's mock servlet objects, security classes and Mockito helpers.
 import org.junit.jupiter.api.AfterEach;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: database is unreachable.
 import org.springframework.dao.DataAccessResourceFailureException;
+// Spring test: fake filter chain.
 import org.springframework.mock.web.MockFilterChain;
+// Spring test: fake HTTP request.
 import org.springframework.mock.web.MockHttpServletRequest;
+// Spring test: fake HTTP response.
 import org.springframework.mock.web.MockHttpServletResponse;
+// Spring Security: helpers to build authority lists.
 import org.springframework.security.core.authority.AuthorityUtils;
+// Spring Security: holds the current caller for this request.
 import org.springframework.security.core.context.SecurityContextHolder;
+// Spring Security: a decoded and verified token.
 import org.springframework.security.oauth2.jwt.Jwt;
+// Spring Security: the authenticated caller built from a Jwt.
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+// Spring MVC: turns exceptions into responses, also from filters.
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Mockito: matches any argument.
 import static org.mockito.ArgumentMatchers.any;
+// Mockito: matches a null argument.
 import static org.mockito.ArgumentMatchers.isNull;
+// Mockito: matches the same instance.
 import static org.mockito.ArgumentMatchers.same;
+// Mockito: make a mock throw.
 import static org.mockito.Mockito.doThrow;
+// Mockito: create a fake object.
 import static org.mockito.Mockito.mock;
+// Mockito: check that a call happened.
 import static org.mockito.Mockito.verify;
 
 // A plain unit test (no Spring context, no database): the filter and its collaborators are created by hand.

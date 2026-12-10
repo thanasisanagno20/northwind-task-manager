@@ -1,11 +1,17 @@
 package com.northwind.taskmanager.history;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Our own class TaskAccess (package task).
 import com.northwind.taskmanager.task.TaskAccess;
+// Spring Security: role check before a method runs.
 import org.springframework.security.access.prepost.PreAuthorize;
+// Spring: managed bean holding business logic.
 import org.springframework.stereotype.Service;
+// Spring: the whole method runs in one transaction.
 import org.springframework.transaction.annotation.Transactional;
 
+// JDK: ordered collection.
 import java.util.List;
 
 /**

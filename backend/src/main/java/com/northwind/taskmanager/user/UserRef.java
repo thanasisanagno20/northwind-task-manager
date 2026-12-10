@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.user;
 
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /** A user as shown inside other resources (assignee, creator) and in the assignee picker. */

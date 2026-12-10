@@ -1,5 +1,6 @@
 // Angular's date formatting pipe, used in the template.
 import { DatePipe } from '@angular/common';
+// Angular core: ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,17 +9,27 @@ import {
   inject,
   signal,
 } from '@angular/core';
+// Angular bridge between signals and RxJS: takeUntilDestroyed.
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 // Reactive forms power the comment form.
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+// Angular Material buttons: MatButtonModule.
 import { MatButtonModule } from '@angular/material/button';
+// Angular Material dialogs: MAT_DIALOG_DATA, MatDialogModule, MatDialogRef.
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+// Angular Material form field wrapper: MatFormFieldModule.
 import { MatFormFieldModule } from '@angular/material/form-field';
+// Angular Material text input: MatInputModule.
 import { MatInputModule } from '@angular/material/input';
+// Angular Material progress bar: MatProgressBarModule.
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+// Our own code from ../../core/api/comment-api: CommentApi.
 import { CommentApi } from '../../core/api/comment-api';
+// Our own code from ../../core/api/history-api: HistoryApi.
 import { HistoryApi } from '../../core/api/history-api';
+// Our own code from ../../core/api/models: StatusHistoryEntry, TaskComment, TaskDetails, TaskStatus.
 import { StatusHistoryEntry, TaskComment, TaskDetails, TaskStatus } from '../../core/api/models';
+// Our own code from ../../core/api/problem-details: STATUS_CONFLICT_MESSAGE, applyProblemToForm, isProblemKind, problemMessage, toProblem.
 import {
   STATUS_CONFLICT_MESSAGE,
   applyProblemToForm,
@@ -26,12 +37,19 @@ import {
   problemMessage,
   toProblem,
 } from '../../core/api/problem-details';
+// Our own code from ../../core/api/task-limits: TASK_LIMITS.
 import { TASK_LIMITS } from '../../core/api/task-limits';
+// Our own code from ../../core/api/task-api: TaskApi.
 import { TaskApi } from '../../core/api/task-api';
+// Our own code from ../../shared/badges/badges: OverdueBadge, PriorityBadge.
 import { OverdueBadge, PriorityBadge } from '../../shared/badges/badges';
+// Our own code from ../../shared/pipes/due-date.pipe: DueDatePipe.
 import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
+// Our own code from ../../shared/pipes/labels.pipe: StatusLabelPipe.
 import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
+// Our own code from ./status-select: StatusSelect.
 import { StatusSelect } from './status-select';
+// Our own code from ./task-form.validators: controlError, maxTrimmedLength, notBlank, trimmedLength.
 import { controlError, maxTrimmedLength, notBlank, trimmedLength } from './task-form.validators';
 
 // The page passes only the id; the dialog loads everything else itself.

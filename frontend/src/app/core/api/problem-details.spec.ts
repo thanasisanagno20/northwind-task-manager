@@ -1,5 +1,8 @@
+// Angular HTTP client and interceptors: HttpErrorResponse.
 import { HttpErrorResponse } from '@angular/common/http';
+// Angular reactive forms: FormControl, FormGroup.
 import { FormControl, FormGroup } from '@angular/forms';
+// Our own code from ./problem-details: ProblemDetail, applyProblemToForm, isProblemKind, problemMessage, toProblem.
 import {
   ProblemDetail,
   applyProblemToForm,

@@ -1,12 +1,20 @@
+// Angular HTTP client and interceptors: provideHttpClient.
 import { provideHttpClient } from '@angular/common/http';
+// Angular fake HTTP backend for tests: HttpTestingController, provideHttpClientTesting.
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+// Angular test helpers (TestBed and friends): ComponentFixture, TestBed.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Angular Material dialogs: MAT_DIALOG_DATA, MatDialogRef.
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 // By.directive finds a child component inside a fixture.
 import { By } from '@angular/platform-browser';
+// Our own code from ../../core/api/models: StatusHistoryEntry, TaskComment.
 import { StatusHistoryEntry, TaskComment } from '../../core/api/models';
+// Our own code from ../../../testing/fixtures: ALICE, BOB, aTaskDetails.
 import { ALICE, BOB, aTaskDetails } from '../../../testing/fixtures';
+// Our own code from ./status-select: StatusSelect.
 import { StatusSelect } from './status-select';
+// Our own code from ./task-details-dialog: TaskDetailsDialog.
 import { TaskDetailsDialog } from './task-details-dialog';
 
 describe('TaskDetailsDialog', () => {

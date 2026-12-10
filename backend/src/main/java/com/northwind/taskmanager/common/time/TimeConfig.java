@@ -1,8 +1,11 @@
 package com.northwind.taskmanager.common.time;
 
+// Spring: method result is managed as a bean.
 import org.springframework.context.annotation.Bean;
+// Spring: class that defines beans.
 import org.springframework.context.annotation.Configuration;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
 
 /** Single source of "now", injected everywhere so tests can pin time instead of racing the wall clock. */

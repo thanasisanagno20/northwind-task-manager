@@ -2,25 +2,43 @@ package com.northwind.taskmanager.user;
 
 // Imports: test base and demo users, JDBC/time types, Mockito and MockMvc helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: inject a bean here.
 import org.springframework.beans.factory.annotation.Autowired;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
 
+// JDK: SQL timestamp type.
 import java.sql.Timestamp;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: units of time (days, seconds ...).
 import java.time.temporal.ChronoUnit;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Mockito: check that nothing was called.
 import static org.mockito.Mockito.verifyNoInteractions;
+// Mockito: define a mock's answer.
 import static org.mockito.Mockito.when;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// Spring test: check or set the request or response body.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end tests of /api/me and /api/users/assignees.

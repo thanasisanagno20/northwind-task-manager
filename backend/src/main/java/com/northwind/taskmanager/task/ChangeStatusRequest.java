@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.task;
 
+// Bean Validation: value must be present.
 import jakarta.validation.constraints.NotNull;
 
 /**

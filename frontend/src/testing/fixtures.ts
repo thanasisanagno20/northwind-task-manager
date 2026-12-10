@@ -1,6 +1,8 @@
 // signal: a reactive value, like the real AuthService uses.
 import { signal } from '@angular/core';
+// Our own code from ../app/core/api/models: TaskDetails, TaskSummary, UserRef.
 import { TaskDetails, TaskSummary, UserRef } from '../app/core/api/models';
+// Our own code from ../app/core/auth/auth.models: Role, SessionUser.
 import { Role, SessionUser } from '../app/core/auth/auth.models';
 
 // Three fixed demo people used by many tests (Alice is an assigner, Bob and Carol assignees).

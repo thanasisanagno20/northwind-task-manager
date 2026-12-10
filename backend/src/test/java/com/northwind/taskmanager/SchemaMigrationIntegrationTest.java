@@ -2,14 +2,21 @@ package com.northwind.taskmanager;
 
 // Imports: test base and Spring's database exception type.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: a database constraint was violated.
 import org.springframework.dao.DataIntegrityViolationException;
 
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Verifies the constraints of V1 that the application relies on but never exercises on its happy paths. */

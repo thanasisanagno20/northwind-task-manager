@@ -2,26 +2,45 @@ package com.northwind.taskmanager.task;
 
 // Imports: JsonPath, test base, demo users, the Keycloak outage exception, Mockito and MockMvc helpers.
 import com.jayway.jsonpath.JsonPath;
+// Our own class AbstractIntegrationTest (package support).
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class KeycloakUnavailableException (package user).
 import com.northwind.taskmanager.user.KeycloakUnavailableException;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: result of a MockMvc call to assert on.
 import org.springframework.test.web.servlet.ResultActions;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Mockito: define a mock's answer.
 import static org.mockito.Mockito.when;
+// MockMvc: builds a DELETE request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// MockMvc: builds a PUT request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+// Spring test: check or set a header.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end tests of writing tasks: create, update and delete.

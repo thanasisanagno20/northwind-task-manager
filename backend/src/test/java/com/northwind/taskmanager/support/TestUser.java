@@ -2,13 +2,19 @@ package com.northwind.taskmanager.support;
 
 // Imports: our role converter, the Keycloak user record and Spring's JWT test helper.
 import com.northwind.taskmanager.security.KeycloakRealmRoleConverter;
+// Our own class KeycloakUser (package user).
 import com.northwind.taskmanager.user.KeycloakUser;
+// Spring Security test: customizes a fake token on a request.
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 
+// JDK: ordered collection.
 import java.util.List;
+// JDK: key to value collection.
 import java.util.Map;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// Spring Security test: attach a fake token to a request.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 /** The users of the shipped realm (same fixed ids), plus one without any application role. */

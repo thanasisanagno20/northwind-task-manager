@@ -1,12 +1,18 @@
 // Angular's built-in date formatter pipe.
 import { DatePipe } from '@angular/common';
+// Angular core: ChangeDetectionStrategy, Component, computed, input, output.
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+// Angular Material buttons: MatButtonModule.
 import { MatButtonModule } from '@angular/material/button';
 // Angular Material's data table.
 import { MatTableModule } from '@angular/material/table';
+// Our own code from ../../core/api/models: TaskStatus, TaskSummary.
 import { TaskStatus, TaskSummary } from '../../core/api/models';
+// Our own code from ../../shared/badges/badges: OverdueBadge, PriorityBadge.
 import { OverdueBadge, PriorityBadge } from '../../shared/badges/badges';
+// Our own code from ../../shared/pipes/due-date.pipe: DueDatePipe.
 import { DueDatePipe } from '../../shared/pipes/due-date.pipe';
+// Our own code from ./status-select: StatusSelect.
 import { StatusSelect } from './status-select';
 
 /**

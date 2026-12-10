@@ -2,16 +2,26 @@ package com.northwind.taskmanager.common.openapi;
 
 // Imports: test base and MockMvc/Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
 
+// Hamcrest: text contains a substring.
 import static org.hamcrest.Matchers.containsString;
+// Hamcrest: collection has this item.
 import static org.hamcrest.Matchers.hasItem;
+// Hamcrest: negates a matcher.
 import static org.hamcrest.Matchers.not;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// Spring test: check or set the request or response body.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+// Spring test: check or set a header.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Checks the generated API documentation (OpenAPI/Swagger). It is enabled for tests via test config; off by default in the app.

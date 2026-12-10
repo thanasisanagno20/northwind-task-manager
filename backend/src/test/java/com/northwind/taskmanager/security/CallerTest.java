@@ -2,15 +2,23 @@ package com.northwind.taskmanager.security;
 
 // Imports: JUnit, Spring Security token classes, AssertJ.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring Security: caller is authenticated but not allowed (403).
 import org.springframework.security.access.AccessDeniedException;
+// Spring Security: helpers to build authority lists.
 import org.springframework.security.core.authority.AuthorityUtils;
+// Spring Security: a decoded and verified token.
 import org.springframework.security.oauth2.jwt.Jwt;
+// Spring Security: the authenticated caller built from a Jwt.
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Unit tests for Caller.from(): how identity and role are read from a validated token.

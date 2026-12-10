@@ -1,7 +1,10 @@
 package com.northwind.taskmanager.task;
 
+// Our own class Role (package security).
 import com.northwind.taskmanager.security.Role;
+// Our own class UserRef (package user).
 import com.northwind.taskmanager.user.UserRef;
+// Spring: generic managed bean.
 import org.springframework.stereotype.Component;
 
 /**

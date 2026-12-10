@@ -2,13 +2,19 @@ package com.northwind.taskmanager.task;
 
 // Imports: the role enum and test tools.
 import com.northwind.taskmanager.security.Role;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Unit tests of the Task entity's own rules (no database): creation defaults and status transitions.

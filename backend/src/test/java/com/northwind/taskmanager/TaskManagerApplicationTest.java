@@ -2,11 +2,16 @@ package com.northwind.taskmanager;
 
 // Test imports: our shared test base class, Flyway (database migrations), JUnit and AssertJ.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Flyway: runs the SQL migration files against the database.
 import org.flywaydb.core.Flyway;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: inject a bean here.
 import org.springframework.beans.factory.annotation.Autowired;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
 
 // A smoke test: if the whole application (security, JPA, Flyway, Keycloak client) can start against a real

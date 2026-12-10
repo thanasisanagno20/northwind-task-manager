@@ -2,20 +2,33 @@ package com.northwind.taskmanager.task;
 
 // Imports: the Bean Validation API (the same library Spring uses for request checking), JUnit and AssertJ.
 import jakarta.validation.ConstraintViolation;
+// Bean Validation: entry point to build a validator.
 import jakarta.validation.Validation;
+// Bean Validation: runs the rules on an object.
 import jakarta.validation.Validator;
+// Bean Validation: creates validators.
 import jakarta.validation.ValidatorFactory;
+// JUnit: runs once after all tests of the class.
 import org.junit.jupiter.api.AfterAll;
+// JUnit: runs once before all tests of the class.
 import org.junit.jupiter.api.BeforeAll;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
 
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: key to value collection.
 import java.util.Map;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
+// JDK: ways to collect a stream into a result.
 import java.util.stream.Collectors;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: a key-value pair for map assertions.
 import static org.assertj.core.api.Assertions.entry;
 
 // Unit tests of the validation rules on the request records, run without starting Spring.

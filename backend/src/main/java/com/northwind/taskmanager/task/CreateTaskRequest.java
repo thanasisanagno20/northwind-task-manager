@@ -1,12 +1,17 @@
 package com.northwind.taskmanager.task;
 
+// Our own class FourDigitYear (package common.validation).
 import com.northwind.taskmanager.common.validation.FourDigitYear;
+// Our own class MaxCodePoints (package common.validation).
 import com.northwind.taskmanager.common.validation.MaxCodePoints;
 // Validation rules: "not blank" for text, "not null" for any value.
 import jakarta.validation.constraints.NotBlank;
+// Bean Validation: value must be present.
 import jakarta.validation.constraints.NotNull;
 
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

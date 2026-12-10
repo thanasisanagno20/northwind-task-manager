@@ -1,7 +1,12 @@
+// Angular HTTP client and interceptors: HttpClient, provideHttpClient, withInterceptors.
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+// Angular fake HTTP backend for tests: HttpTestingController, provideHttpClientTesting.
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
+// Our own code from ../notifications/notifier: Notifier.
 import { Notifier } from '../notifications/notifier';
+// Our own code from ./error.interceptor: errorInterceptor.
 import { errorInterceptor } from './error.interceptor';
 
 describe('errorInterceptor', () => {

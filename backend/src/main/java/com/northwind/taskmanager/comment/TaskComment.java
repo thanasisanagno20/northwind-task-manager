@@ -1,18 +1,31 @@
 package com.northwind.taskmanager.comment;
 
+// Our own class Task (package task).
 import com.northwind.taskmanager.task.Task;
+// Our own class TaskLimits (package task).
 import com.northwind.taskmanager.task.TaskLimits;
+// Our own class AppUser (package user).
 import com.northwind.taskmanager.user.AppUser;
+// JPA: configures a database column of an entity field.
 import jakarta.persistence.Column;
+// JPA: marks a class as a database table row.
 import jakarta.persistence.Entity;
+// JPA: lazy or eager loading of a relation.
 import jakarta.persistence.FetchType;
+// JPA: the database generates this value.
 import jakarta.persistence.GeneratedValue;
+// JPA: strategy used to generate the value.
 import jakarta.persistence.GenerationType;
+// JPA: marks the primary key field.
 import jakarta.persistence.Id;
+// JPA: the foreign key column of a relation.
 import jakarta.persistence.JoinColumn;
+// JPA: many rows of this entity point to one row of another.
 import jakarta.persistence.ManyToOne;
+// JPA: names the database table of an entity.
 import jakarta.persistence.Table;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
 
 /** A comment on a task (BON-04). Comments cannot be edited and are deleted only with their task. */

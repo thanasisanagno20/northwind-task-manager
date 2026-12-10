@@ -1,6 +1,10 @@
+// Angular HTTP client and interceptors: HttpClient.
 import { HttpClient } from '@angular/common/http';
+// Angular core: Injectable, inject.
 import { Injectable, inject } from '@angular/core';
+// RxJS streams (Observables): Observable.
 import { Observable } from 'rxjs';
+// Our own code from ./models: TaskComment.
 import { TaskComment } from './models';
 
 /** Comment thread of a task, oldest first (404 when the task is not visible to the caller). */

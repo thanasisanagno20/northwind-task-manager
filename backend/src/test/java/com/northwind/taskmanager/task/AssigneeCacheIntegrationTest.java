@@ -2,17 +2,28 @@ package com.northwind.taskmanager.task;
 
 // Imports: the shared test base, the demo users, JUnit, HTTP/MockMvc helpers and Mockito's verify().
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: settings for this test class only.
 import org.springframework.test.context.TestPropertySource;
 
+// Mockito: expected number of calls.
 import static org.mockito.Mockito.times;
+// Mockito: check that a call happened.
 import static org.mockito.Mockito.verify;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// MockMvc: builds a PUT request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**

@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.user;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
 // Maps an HTTP GET request to a method.
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 // Marks a controller whose return values are written as JSON in the response body.
 import org.springframework.web.bind.annotation.RestController;
 
+// JDK: ordered collection.
 import java.util.List;
 
 // All endpoints here live under /api.

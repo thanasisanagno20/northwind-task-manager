@@ -1,3 +1,4 @@
+// Angular core: Injectable, inject.
 import { Injectable, inject } from '@angular/core';
 // Angular Material's small pop-up message at the bottom of the screen.
 import { MatSnackBar } from '@angular/material/snack-bar';

@@ -2,15 +2,24 @@ package com.northwind.taskmanager.task;
 
 // Imports: the role, JUnit parameterized tests, and static imports of the four statuses for short code.
 import com.northwind.taskmanager.security.Role;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// JUnit: runs the same test with several inputs.
 import org.junit.jupiter.params.ParameterizedTest;
+// JUnit: inputs written inline as CSV rows.
 import org.junit.jupiter.params.provider.CsvSource;
 
+// Our own class BLOCKED (package task.TaskStatus).
 import static com.northwind.taskmanager.task.TaskStatus.BLOCKED;
+// Our own class DONE (package task.TaskStatus).
 import static com.northwind.taskmanager.task.TaskStatus.DONE;
+// Our own class IN_PROGRESS (package task.TaskStatus).
 import static com.northwind.taskmanager.task.TaskStatus.IN_PROGRESS;
+// Our own class TODO (package task.TaskStatus).
 import static com.northwind.taskmanager.task.TaskStatus.TODO;
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Unit tests of the status workflow rules, with no Spring and no database.

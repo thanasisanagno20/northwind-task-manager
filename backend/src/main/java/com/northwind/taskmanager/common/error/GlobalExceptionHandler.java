@@ -2,27 +2,43 @@ package com.northwind.taskmanager.common.error;
 
 // Jackson exceptions: they tell us WHICH JSON field could not be read.
 import com.fasterxml.jackson.core.JsonProcessingException;
+// Jackson: JSON is valid but does not fit the target type.
 import com.fasterxml.jackson.databind.JsonMappingException;
+// Jackson: a JSON value has the wrong type for its field.
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+// Our own class InvalidStatusTransitionException (package task).
 import com.northwind.taskmanager.task.InvalidStatusTransitionException;
+// Our own class StaleTaskVersionException (package task).
 import com.northwind.taskmanager.task.StaleTaskVersionException;
+// Our own class TaskNotFoundException (package task).
 import com.northwind.taskmanager.task.TaskNotFoundException;
+// Our own class KeycloakUnavailableException (package user).
 import com.northwind.taskmanager.user.KeycloakUnavailableException;
+// Logging handle for the class (SLF4J or Logback flavour, see usage).
 import org.slf4j.Logger;
+// SLF4J: creates a logger for a class.
 import org.slf4j.LoggerFactory;
 // Thrown when a URL/query value cannot be converted (for example "abc" to a number).
 import org.springframework.beans.TypeMismatchException;
 // Thrown by the database layer when optimistic locking detects a concurrent change.
 import org.springframework.dao.OptimisticLockingFailureException;
+// Spring: HTTP header names and values.
 import org.springframework.http.HttpHeaders;
+// Spring: any HTTP status code value.
 import org.springframework.http.HttpStatusCode;
+// Spring: RFC 9457 error body (application/problem+json).
 import org.springframework.http.ProblemDetail;
+// Spring: full HTTP response (status, headers, body).
 import org.springframework.http.ResponseEntity;
 // Thrown when the request body cannot be read at all.
 import org.springframework.http.converter.HttpMessageNotReadableException;
+// Spring: marks a value that may be null.
 import org.springframework.lang.Nullable;
+// Spring Security: caller is authenticated but not allowed (403).
 import org.springframework.security.access.AccessDeniedException;
+// Spring Security: authentication failed (401).
 import org.springframework.security.core.AuthenticationException;
+// Spring: validation error on one field.
 import org.springframework.validation.FieldError;
 // Thrown when @Valid validation of a request body fails.
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -30,14 +46,20 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 // A class whose @ExceptionHandler methods apply to ALL controllers.
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+// Spring MVC: generic web request.
 import org.springframework.web.context.request.WebRequest;
 // Spring's base class that already handles the standard MVC exceptions; we override the ones we want to customise.
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+// JDK: a web address.
 import java.net.URI;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: helpers for arrays.
 import java.util.Arrays;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

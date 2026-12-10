@@ -1,3 +1,4 @@
+// Angular router (pages and navigation): Routes.
 import { Routes } from '@angular/router';
 // Guard: only lets logged-in users reach the page.
 import { authGuard } from './core/auth/auth.guard';

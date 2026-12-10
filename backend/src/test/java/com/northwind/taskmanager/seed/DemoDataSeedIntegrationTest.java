@@ -2,25 +2,43 @@ package com.northwind.taskmanager.seed;
 
 // Imports: demo users, the test container config, Spring test annotations and matchers.
 import com.northwind.taskmanager.support.TestUser;
+// Our own class TestcontainersConfiguration (package support).
 import com.northwind.taskmanager.support.TestcontainersConfiguration;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: inject a bean here.
 import org.springframework.beans.factory.annotation.Autowired;
+// Spring Boot test: provides MockMvc for HTTP-level tests.
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+// Spring Boot test: starts the full application context.
 import org.springframework.boot.test.context.SpringBootTest;
+// Spring: pull another configuration class in.
 import org.springframework.context.annotation.Import;
+// Spring: plain SQL helper.
 import org.springframework.jdbc.core.JdbcTemplate;
+// Spring test: calls controllers without a real server.
 import org.springframework.test.web.servlet.MockMvc;
 
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Hamcrest: contains these items in any order.
 import static org.hamcrest.Matchers.containsInAnyOrder;
+// Hamcrest: collection has this item.
 import static org.hamcrest.Matchers.hasItem;
+// Hamcrest: collection has this size.
 import static org.hamcrest.Matchers.hasSize;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**

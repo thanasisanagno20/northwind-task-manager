@@ -2,9 +2,13 @@ package com.northwind.taskmanager.support;
 
 // Java time classes used by the fake clock.
 import java.time.Clock;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
+// JDK: a fixed offset from UTC.
 import java.time.ZoneOffset;
 
 /** A clock that only moves when a test says so, for TTL and expiry tests. */

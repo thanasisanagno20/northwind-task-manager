@@ -2,19 +2,32 @@ package com.northwind.taskmanager.common.error;
 
 // Imports: JUnit, MockMvc standalone setup, simple Spring controller annotations, Hamcrest matchers.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: optimistic lock conflict on one entity.
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+// Spring Security: caller is authenticated but not allowed (403).
 import org.springframework.security.access.AccessDeniedException;
+// Spring test: calls controllers without a real server.
 import org.springframework.test.web.servlet.MockMvc;
+// Spring test: builds MockMvc by hand.
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+// Spring MVC: handles HTTP GET.
 import org.springframework.web.bind.annotation.GetMapping;
+// Spring MVC: controller that returns JSON.
 import org.springframework.web.bind.annotation.RestController;
 
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+// Hamcrest: text contains a substring.
 import static org.hamcrest.Matchers.containsString;
+// Hamcrest: negates a matcher.
 import static org.hamcrest.Matchers.not;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Error paths that the real endpoints cannot trigger on demand, exercised against a throwing stub controller. */

@@ -1,6 +1,8 @@
 package com.northwind.taskmanager.common.validation;
 
+// Bean Validation: the code that checks a custom rule.
 import jakarta.validation.ConstraintValidator;
+// Bean Validation: lets a validator customize its message.
 import jakarta.validation.ConstraintValidatorContext;
 
 // The logic behind @MaxCodePoints: it works on any text type (String, StringBuilder, ...).

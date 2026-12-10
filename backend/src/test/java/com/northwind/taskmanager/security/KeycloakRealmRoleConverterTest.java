@@ -2,14 +2,21 @@ package com.northwind.taskmanager.security;
 
 // Imports: JUnit, Spring Security's authority and JWT types, and collections.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring Security: one permission or role of the caller.
 import org.springframework.security.core.GrantedAuthority;
+// Spring Security: a decoded and verified token.
 import org.springframework.security.oauth2.jwt.Jwt;
 
+// JDK: general group of elements.
 import java.util.Collection;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: key to value collection.
 import java.util.Map;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Unit tests for the class that turns Keycloak realm roles into Spring authorities. No Spring context needed.

@@ -1,8 +1,12 @@
+// Angular core: ChangeDetectionStrategy, Component, input, output.
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 // MatSelectChange: the event Material emits when the user picks an option.
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
+// Our own code from ../../core/api/models: TaskStatus.
 import { TaskStatus } from '../../core/api/models';
+// Our own code from ../../shared/badges/badges: StatusBadge.
 import { StatusBadge } from '../../shared/badges/badges';
+// Our own code from ../../shared/pipes/labels.pipe: StatusLabelPipe.
 import { StatusLabelPipe } from '../../shared/pipes/labels.pipe';
 
 /**

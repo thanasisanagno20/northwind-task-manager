@@ -1,7 +1,10 @@
 package com.northwind.taskmanager.security;
 
+// Our own class ProblemType (package common.error).
 import com.northwind.taskmanager.common.error.ProblemType;
+// Servlet: the incoming HTTP request.
 import jakarta.servlet.http.HttpServletRequest;
+// Servlet: the outgoing HTTP response.
 import jakarta.servlet.http.HttpServletResponse;
 // Base class of "login failed / token invalid" exceptions.
 import org.springframework.security.core.AuthenticationException;
@@ -9,8 +12,10 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 // Interface for "what to do when an unauthenticated request hits a protected URL".
 import org.springframework.security.web.AuthenticationEntryPoint;
+// Spring: generic managed bean.
 import org.springframework.stereotype.Component;
 
+// JDK: input/output failure.
 import java.io.IOException;
 
 /**

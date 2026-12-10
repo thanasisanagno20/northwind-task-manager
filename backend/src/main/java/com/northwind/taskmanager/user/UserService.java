@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.user;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
 // Marks a class as a service: business logic that Spring creates once and injects where needed.
 import org.springframework.stereotype.Service;
@@ -8,10 +9,15 @@ import org.springframework.transaction.annotation.Propagation;
 // Runs the method inside a database transaction: all changes succeed together or are rolled back together.
 import org.springframework.transaction.annotation.Transactional;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: general group of elements.
 import java.util.Collection;
+// JDK: a value that may be absent.
 import java.util.Optional;
 
 /**

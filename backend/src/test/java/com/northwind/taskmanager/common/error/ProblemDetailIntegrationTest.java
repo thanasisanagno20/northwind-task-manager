@@ -2,21 +2,36 @@ package com.northwind.taskmanager.common.error;
 
 // Imports: test base, demo users, MockMvc and Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: result of a MockMvc call to assert on.
 import org.springframework.test.web.servlet.ResultActions;
 
+// Hamcrest: contains these items in any order.
 import static org.hamcrest.Matchers.containsInAnyOrder;
+// Hamcrest: collection is empty.
 import static org.hamcrest.Matchers.empty;
+// MockMvc: builds a DELETE request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: builds a PATCH request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// Spring test: check or set the request or response body.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The RFC 9457 body shape for every error status the API produces (NFR-11, ADR-008). */

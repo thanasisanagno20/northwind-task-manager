@@ -1,9 +1,13 @@
 package com.northwind.taskmanager.task;
 
+// Our own class UserRef (package user).
 import com.northwind.taskmanager.user.UserRef;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: ordered collection.
 import java.util.List;
 
 /**

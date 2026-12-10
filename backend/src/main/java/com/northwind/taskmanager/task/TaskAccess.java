@@ -1,6 +1,8 @@
 package com.northwind.taskmanager.task;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Spring: generic managed bean.
 import org.springframework.stereotype.Component;
 
 /**

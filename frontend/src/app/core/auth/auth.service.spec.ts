@@ -1,9 +1,14 @@
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
 // The OIDC library whose OAuthService we replace with a fake in these tests.
 import { OAuthEvent, OAuthService } from 'angular-oauth2-oidc';
+// RxJS streams (Observables): Subject.
 import { Subject } from 'rxjs';
+// Our own code from ../api/models: CurrentUser.
 import { CurrentUser } from '../api/models';
+// Our own code from ../api/user-api: UserApi.
 import { UserApi } from '../api/user-api';
+// Our own code from ./auth.service: AuthService, roleFromClaims.
 import { AuthService, roleFromClaims } from './auth.service';
 
 /** Builds an unsigned JWT with the given payload (the client never verifies signatures). */

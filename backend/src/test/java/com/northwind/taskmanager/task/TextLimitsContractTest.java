@@ -2,11 +2,16 @@ package com.northwind.taskmanager.task;
 
 // Imports: the request types whose validators are inspected, the validation annotation, and test tools.
 import com.northwind.taskmanager.comment.AddCommentRequest;
+// Our own class MaxCodePoints (package common.validation).
 import com.northwind.taskmanager.common.validation.MaxCodePoints;
+// Our own class AbstractIntegrationTest (package support).
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**

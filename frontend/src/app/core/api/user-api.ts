@@ -1,6 +1,10 @@
+// Angular HTTP client and interceptors: HttpClient.
 import { HttpClient } from '@angular/common/http';
+// Angular core: Injectable, inject.
 import { Injectable, inject } from '@angular/core';
+// RxJS streams (Observables): Observable.
 import { Observable } from 'rxjs';
+// Our own code from ./models: CurrentUser, UserRef.
 import { CurrentUser, UserRef } from './models';
 
 /** User endpoints. Kept thin: it maps HTTP to typed observables and nothing else. */

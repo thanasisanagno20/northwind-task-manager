@@ -2,28 +2,42 @@ package com.northwind.taskmanager.user;
 
 // Jackson annotations control how JSON is mapped to Java objects.
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+// Jackson: map a Java name to a differently named JSON field.
 import com.fasterxml.jackson.annotation.JsonProperty;
+// Logging handle for the class (SLF4J or Logback flavour, see usage).
 import org.slf4j.Logger;
+// SLF4J: creates a logger for a class.
 import org.slf4j.LoggerFactory;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
 // A generic Spring-managed bean (not specifically a service or controller).
 import org.springframework.stereotype.Component;
 // A map from a key to several values; used here to build an HTML-form style request body.
 import org.springframework.util.LinkedMultiValueMap;
+// Spring: map with several values per key.
 import org.springframework.util.MultiValueMap;
 // Spring's modern synchronous HTTP client.
 import org.springframework.web.client.RestClient;
 // Parent of the exceptions RestClient throws when a call fails (network error, 4xx, 5xx).
 import org.springframework.web.client.RestClientException;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: growable list.
 import java.util.ArrayList;
+// JDK: helpers for arrays.
 import java.util.Arrays;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: null-safe helpers.
 import java.util.Objects;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
+// JDK: pipeline of element operations.
 import java.util.stream.Stream;
 
 /**

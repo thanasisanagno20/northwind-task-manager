@@ -1,17 +1,27 @@
 package com.northwind.taskmanager.user;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Servlet: the remaining filters after this one.
 import jakarta.servlet.FilterChain;
+// Servlet: error type thrown by filters.
 import jakarta.servlet.ServletException;
+// Servlet: the incoming HTTP request.
 import jakarta.servlet.http.HttpServletRequest;
+// Servlet: the outgoing HTTP response.
 import jakarta.servlet.http.HttpServletResponse;
+// Spring Security: who the caller is.
 import org.springframework.security.core.Authentication;
+// Spring Security: holds the current caller for this request.
 import org.springframework.security.core.context.SecurityContextHolder;
+// Spring Security: the authenticated caller built from a Jwt.
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 // Base class that guarantees the filter runs only once per request.
 import org.springframework.web.filter.OncePerRequestFilter;
+// Spring MVC: turns exceptions into responses, also from filters.
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+// JDK: input/output failure.
 import java.io.IOException;
 
 /**

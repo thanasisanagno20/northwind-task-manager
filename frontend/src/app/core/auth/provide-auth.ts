@@ -1,3 +1,4 @@
+// Angular core: EnvironmentProviders, inject, makeEnvironmentProviders, provideAppInitializer.
 import {
   EnvironmentProviders,
   inject,
@@ -6,6 +7,7 @@ import {
 } from '@angular/core';
 // OAuthStorage: where the library keeps tokens. provideOAuthClient: registers the library's services.
 import { OAuthStorage, provideOAuthClient } from 'angular-oauth2-oidc';
+// Our own code from ./auth.service: AuthService.
 import { AuthService } from './auth.service';
 
 /**

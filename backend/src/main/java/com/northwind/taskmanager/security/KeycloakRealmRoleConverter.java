@@ -9,8 +9,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 // The verified token with its claims.
 import org.springframework.security.oauth2.jwt.Jwt;
 
+// JDK: general group of elements.
 import java.util.Collection;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: key to value collection.
 import java.util.Map;
 
 /**

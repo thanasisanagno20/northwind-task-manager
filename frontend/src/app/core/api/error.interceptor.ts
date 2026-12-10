@@ -1,5 +1,8 @@
+// Angular HTTP client and interceptors: HttpErrorResponse, HttpInterceptorFn.
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+// Angular core: inject.
 import { inject } from '@angular/core';
+// RxJS streams (Observables): catchError, throwError.
 import { catchError, throwError } from 'rxjs';
 // Reused so both interceptors agree on which URLs belong to our API.
 import { isApiUrl } from '../auth/auth.interceptor';

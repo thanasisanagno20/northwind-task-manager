@@ -2,21 +2,35 @@ package com.northwind.taskmanager.task;
 
 // Imports: the mapper's collaborators and test tools (ReflectionTestUtils sets private fields).
 import com.northwind.taskmanager.common.time.BusinessTimeProperties;
+// Our own class Role (package security).
 import com.northwind.taskmanager.security.Role;
+// Our own class AppUser (package user).
 import com.northwind.taskmanager.user.AppUser;
+// Our own class UserRef (package user).
 import com.northwind.taskmanager.user.UserRef;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring test: sets private fields in tests.
 import org.springframework.test.util.ReflectionTestUtils;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
+// JDK: a fixed offset from UTC.
 import java.time.ZoneOffset;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Unit tests of TaskMapper: converting a Task entity into the JSON-facing summary and details records.

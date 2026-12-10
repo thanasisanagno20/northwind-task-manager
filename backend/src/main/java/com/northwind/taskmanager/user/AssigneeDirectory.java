@@ -1,16 +1,25 @@
 package com.northwind.taskmanager.user;
 
+// Our own class InvalidFieldException (package common.error).
 import com.northwind.taskmanager.common.error.InvalidFieldException;
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
 // Lets us put an access rule directly on a method ("only ASSIGNER may call this").
 import org.springframework.security.access.prepost.PreAuthorize;
+// Spring: managed bean holding business logic.
 import org.springframework.stereotype.Service;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: defines an ordering.
 import java.util.Comparator;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

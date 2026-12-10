@@ -1,21 +1,35 @@
 package com.northwind.taskmanager.history;
 
+// Our own class Task (package task).
 import com.northwind.taskmanager.task.Task;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// Our own class AppUser (package user).
 import com.northwind.taskmanager.user.AppUser;
 // JPA mapping annotations (same meaning as in the Task entity).
 import jakarta.persistence.Column;
+// JPA: marks a class as a database table row.
 import jakarta.persistence.Entity;
+// JPA: how an enum is stored (we store the name as text).
 import jakarta.persistence.EnumType;
+// JPA: marks an enum field and its storage form.
 import jakarta.persistence.Enumerated;
+// JPA: lazy or eager loading of a relation.
 import jakarta.persistence.FetchType;
+// JPA: the database generates this value.
 import jakarta.persistence.GeneratedValue;
+// JPA: strategy used to generate the value.
 import jakarta.persistence.GenerationType;
+// JPA: marks the primary key field.
 import jakarta.persistence.Id;
+// JPA: the foreign key column of a relation.
 import jakarta.persistence.JoinColumn;
+// JPA: many rows of this entity point to one row of another.
 import jakarta.persistence.ManyToOne;
+// JPA: names the database table of an entity.
 import jakarta.persistence.Table;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
 
 /**

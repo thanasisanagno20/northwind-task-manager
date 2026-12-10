@@ -2,23 +2,40 @@ package com.northwind.taskmanager.history;
 
 // Imports: JsonPath (reads values out of a JSON text), test base, demo users, MockMvc and Hamcrest matchers.
 import com.jayway.jsonpath.JsonPath;
+// Our own class AbstractIntegrationTest (package support).
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: result of a MockMvc call to assert on.
 import org.springframework.test.web.servlet.ResultActions;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// Hamcrest: collection contains these items in order.
 import static org.hamcrest.Matchers.contains;
+// Hamcrest: collection has this size.
 import static org.hamcrest.Matchers.hasSize;
+// Hamcrest: value is null.
 import static org.hamcrest.Matchers.nullValue;
+// MockMvc: builds a DELETE request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: builds a PATCH request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end tests of the status history endpoint: real HTTP-shaped calls through the whole application and a real database.

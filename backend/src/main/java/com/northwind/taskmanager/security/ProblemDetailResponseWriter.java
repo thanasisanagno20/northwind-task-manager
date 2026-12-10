@@ -2,14 +2,20 @@ package com.northwind.taskmanager.security;
 
 // Jackson's JSON serialiser.
 import com.fasterxml.jackson.databind.ObjectMapper;
+// Servlet: the incoming HTTP request.
 import jakarta.servlet.http.HttpServletRequest;
+// Servlet: the outgoing HTTP response.
 import jakarta.servlet.http.HttpServletResponse;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
 // RFC 9457 "problem details" object: type, title, status, detail, instance.
 import org.springframework.http.ProblemDetail;
+// Spring: generic managed bean.
 import org.springframework.stereotype.Component;
 
+// JDK: input/output failure.
 import java.io.IOException;
+// JDK: a web address.
 import java.net.URI;
 
 /**

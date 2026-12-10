@@ -1,12 +1,20 @@
 package com.northwind.taskmanager.task;
 
+// Our own class StatusChange (package history).
 import com.northwind.taskmanager.history.StatusChange;
+// Our own class StatusChangeRepository (package history).
 import com.northwind.taskmanager.history.StatusChangeRepository;
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Our own class AppUser (package user).
 import com.northwind.taskmanager.user.AppUser;
+// Our own class AppUserRepository (package user).
 import com.northwind.taskmanager.user.AppUserRepository;
+// Our own class AssigneeDirectory (package user).
 import com.northwind.taskmanager.user.AssigneeDirectory;
+// Spring Security: role check before a method runs.
 import org.springframework.security.access.prepost.PreAuthorize;
+// Spring: managed bean holding business logic.
 import org.springframework.stereotype.Service;
 // The object that begins, commits and rolls back transactions.
 import org.springframework.transaction.PlatformTransactionManager;
@@ -15,9 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 // Code form of a transaction: we decide exactly which lines run inside it.
 import org.springframework.transaction.support.TransactionTemplate;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: units of time (days, seconds ...).
 import java.time.temporal.ChronoUnit;
+// JDK: ordered collection.
 import java.util.List;
 
 /**

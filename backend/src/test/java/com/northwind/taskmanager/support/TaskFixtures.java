@@ -2,10 +2,14 @@ package com.northwind.taskmanager.support;
 
 // Imports: the status enum, JDBC access and Java time types.
 import com.northwind.taskmanager.task.TaskStatus;
+// Spring: plain SQL helper.
 import org.springframework.jdbc.core.JdbcTemplate;
 
+// JDK: SQL timestamp type.
 import java.sql.Timestamp;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
 
 /**

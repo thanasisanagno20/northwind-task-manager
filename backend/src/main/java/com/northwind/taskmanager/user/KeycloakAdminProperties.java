@@ -1,13 +1,19 @@
 package com.northwind.taskmanager.user;
 
+// Bean Validation: text must not be empty or only spaces.
 import jakarta.validation.constraints.NotBlank;
+// Bean Validation: number must be at least a minimum.
 import jakarta.validation.constraints.Min;
+// Bean Validation: value must be present.
 import jakarta.validation.constraints.NotNull;
+// Spring Boot: binds settings from application.yml to a class.
 import org.springframework.boot.context.properties.ConfigurationProperties;
 // Supplies a default when the property is absent from the configuration.
 import org.springframework.boot.context.properties.bind.DefaultValue;
+// Spring: validate parameters of this class.
 import org.springframework.validation.annotation.Validated;
 
+// JDK: an amount of time.
 import java.time.Duration;
 
 /**

@@ -1,7 +1,9 @@
 package com.northwind.taskmanager.comment;
 
+// Our own class UserRef (package user).
 import com.northwind.taskmanager.user.UserRef;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
 
 /** A comment as returned by the comments endpoints. */

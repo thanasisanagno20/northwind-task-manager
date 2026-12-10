@@ -2,10 +2,12 @@ package com.northwind.taskmanager.security;
 
 // Declares that this class holds bean definitions / configuration.
 import org.springframework.context.annotation.Configuration;
+// Spring MVC: custom controller parameter (the Caller).
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 // Hook interface to customise Spring MVC without replacing its defaults.
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+// JDK: ordered collection.
 import java.util.List;
 
 // Registers CallerArgumentResolver so every controller can simply write "Caller caller" as a parameter.

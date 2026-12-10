@@ -2,17 +2,27 @@ package com.northwind.taskmanager.task;
 
 // Imports: the business-time config, JUnit (including parameterized tests), Java time.
 import com.northwind.taskmanager.common.time.BusinessTimeProperties;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// JUnit: runs the same test with several inputs.
 import org.junit.jupiter.params.ParameterizedTest;
+// JUnit: inputs taken from enum values.
 import org.junit.jupiter.params.provider.EnumSource;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
+// JDK: a fixed offset from UTC.
 import java.time.ZoneOffset;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Unit tests of the overdue rule: a task is overdue when its due DATE is before today (in Athens) and it is not DONE.

@@ -2,11 +2,16 @@ package com.northwind.taskmanager.user;
 
 // JPA annotations: they describe how this class maps to a database table.
 import jakarta.persistence.Column;
+// JPA: marks a class as a database table row.
 import jakarta.persistence.Entity;
+// JPA: marks the primary key field.
 import jakarta.persistence.Id;
+// JPA: names the database table of an entity.
 import jakarta.persistence.Table;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

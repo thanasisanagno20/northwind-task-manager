@@ -1,12 +1,19 @@
 package com.northwind.taskmanager.common.validation;
 
+// Bean Validation: marks an annotation as a validation rule.
 import jakarta.validation.Constraint;
+// Bean Validation: extra metadata slot required on custom rules.
 import jakarta.validation.Payload;
 
+// JDK: annotation shows up in the generated docs.
 import java.lang.annotation.Documented;
+// JDK: where an annotation may be placed.
 import java.lang.annotation.ElementType;
+// JDK: how long an annotation is kept.
 import java.lang.annotation.Retention;
+// JDK: the retention levels (runtime here).
 import java.lang.annotation.RetentionPolicy;
+// JDK: restricts where an annotation can be used.
 import java.lang.annotation.Target;
 
 /**

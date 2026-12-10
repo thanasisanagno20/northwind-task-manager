@@ -1,8 +1,10 @@
 // HttpClient sends requests; HttpParams builds the ?a=b query string safely (it encodes special characters).
 import { HttpClient, HttpParams } from '@angular/common/http';
+// Angular core: Injectable, inject.
 import { Injectable, inject } from '@angular/core';
 // An Observable is a stream of results; HTTP calls produce one value (or an error) and complete.
 import { Observable } from 'rxjs';
+// Our own code from ./models: CreateTaskRequest, TaskDetails, TaskFilter, TaskStatus, TaskSummary, UpdateTaskRequest.
 import {
   CreateTaskRequest,
   TaskDetails,

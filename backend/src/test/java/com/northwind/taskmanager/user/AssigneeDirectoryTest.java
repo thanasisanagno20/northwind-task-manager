@@ -2,24 +2,41 @@ package com.northwind.taskmanager.user;
 
 // Imports: the classes under test and their collaborators, the fake clock, JUnit, AssertJ and Mockito.
 import com.northwind.taskmanager.common.error.InvalidFieldException;
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
+// Our own class Role (package security).
 import com.northwind.taskmanager.security.Role;
+// Our own class MutableClock (package support).
 import com.northwind.taskmanager.support.MutableClock;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
 
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: asserts that code does (not) throw.
 import static org.assertj.core.api.Assertions.assertThatCode;
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+// Mockito: create a fake object.
 import static org.mockito.Mockito.mock;
+// Mockito: expected number of calls.
 import static org.mockito.Mockito.times;
+// Mockito: check that a call happened.
 import static org.mockito.Mockito.verify;
+// Mockito: define a mock's answer.
 import static org.mockito.Mockito.when;
 
 // Unit tests of AssigneeDirectory (the cached list of assignable people). Keycloak and the user service are mocks.

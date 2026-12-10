@@ -1,6 +1,8 @@
+// Angular core: inject.
 import { inject } from '@angular/core';
 // The type of a route guard written as a function.
 import { CanActivateFn } from '@angular/router';
+// Our own code from ./auth.service: AuthService.
 import { AuthService } from './auth.service';
 
 /**

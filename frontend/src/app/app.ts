@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 // The placeholder where the current page is displayed.
 import { RouterOutlet } from '@angular/router';
+// Our own code from ./core/auth/auth.service: AuthService.
 import { AuthService } from './core/auth/auth.service';
 
 /** Application shell: hosts the single routed page, or explains that sign-in is unavailable. */

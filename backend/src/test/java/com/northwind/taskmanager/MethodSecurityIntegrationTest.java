@@ -2,23 +2,39 @@ package com.northwind.taskmanager;
 
 // Imports: the service classes called directly, Spring Security test helpers and AssertJ.
 import com.northwind.taskmanager.security.Caller;
+// Our own class Role (package security).
 import com.northwind.taskmanager.security.Role;
+// Our own class AbstractIntegrationTest (package support).
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class CreateTaskRequest (package task).
 import com.northwind.taskmanager.task.CreateTaskRequest;
+// Our own class Priority (package task).
 import com.northwind.taskmanager.task.Priority;
+// Our own class TaskFilter (package task).
 import com.northwind.taskmanager.task.TaskFilter;
+// Our own class TaskService (package task).
 import com.northwind.taskmanager.task.TaskService;
+// Our own class AssigneeDirectory (package user).
 import com.northwind.taskmanager.user.AssigneeDirectory;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: inject a bean here.
 import org.springframework.beans.factory.annotation.Autowired;
+// Spring Security: caller is authenticated but not allowed (403).
 import org.springframework.security.access.AccessDeniedException;
+// Spring Security test: pretend a user is logged in.
 import org.springframework.security.test.context.support.WithMockUser;
 
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// AssertJ: asserts the thrown exception.
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**

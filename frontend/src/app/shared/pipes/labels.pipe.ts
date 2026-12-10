@@ -1,4 +1,6 @@
+// Angular core: Pipe, PipeTransform.
 import { Pipe, PipeTransform } from '@angular/core';
+// Our own code from ../../core/api/models: Priority, TaskStatus.
 import { Priority, TaskStatus } from '../../core/api/models';
 
 // Maps the API's status codes to friendly text. Record<K,V> forces an entry for every status.

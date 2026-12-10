@@ -1,8 +1,11 @@
 package com.northwind.taskmanager.history;
 
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// Our own class UserRef (package user).
 import com.northwind.taskmanager.user.UserRef;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
 
 /** One entry of {@code GET /api/tasks/{id}/history}; {@code fromStatus} is {@code null} for the creation entry. */

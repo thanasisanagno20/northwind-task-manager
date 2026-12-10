@@ -9,7 +9,9 @@ import org.springframework.data.jpa.repository.Query;
 // Connects a method parameter to a :name placeholder in the query.
 import org.springframework.data.repository.query.Param;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 // Repository for AppUser rows whose primary key is a UUID.

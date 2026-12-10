@@ -1,5 +1,8 @@
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
+// Angular Material dialogs: MAT_DIALOG_DATA, MatDialogRef.
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+// Our own code from ./confirm-dialog: ConfirmDialog.
 import { ConfirmDialog } from './confirm-dialog';
 
 describe('ConfirmDialog', () => {

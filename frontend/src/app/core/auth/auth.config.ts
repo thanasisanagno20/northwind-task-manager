@@ -1,5 +1,6 @@
 // The library's configuration type.
 import { AuthConfig } from 'angular-oauth2-oidc';
+// Our own code from ../../../environments/environment: Environment.
 import { Environment } from '../../../environments/environment';
 
 /**

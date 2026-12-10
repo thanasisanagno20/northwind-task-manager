@@ -1,5 +1,6 @@
 package com.northwind.taskmanager;
 
+// Spring Boot: starts the application.
 import org.springframework.boot.SpringApplication;
 // One annotation that switches on component scanning, auto-configuration and this class as a configuration.
 import org.springframework.boot.autoconfigure.SpringBootApplication;

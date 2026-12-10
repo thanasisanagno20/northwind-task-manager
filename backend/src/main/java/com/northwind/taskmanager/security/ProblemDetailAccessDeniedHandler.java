@@ -1,7 +1,10 @@
 package com.northwind.taskmanager.security;
 
+// Our own class ProblemType (package common.error).
 import com.northwind.taskmanager.common.error.ProblemType;
+// Servlet: the incoming HTTP request.
 import jakarta.servlet.http.HttpServletRequest;
+// Servlet: the outgoing HTTP response.
 import jakarta.servlet.http.HttpServletResponse;
 // The exception that means "authenticated, but not allowed".
 import org.springframework.security.access.AccessDeniedException;
@@ -10,6 +13,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 // Registers this class as a bean that Spring finds by scanning.
 import org.springframework.stereotype.Component;
 
+// JDK: input/output failure.
 import java.io.IOException;
 
 /** Answers authenticated callers whose role does not allow the operation with 403 and a problem+json body. */

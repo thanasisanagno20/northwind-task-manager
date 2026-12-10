@@ -1,9 +1,14 @@
 // Harnesses let tests drive Material components the way a user would (open, click an option) without knowing their internal HTML.
 import { HarnessLoader } from '@angular/cdk/testing';
+// Angular CDK harness loader for TestBed: TestbedHarnessEnvironment.
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+// Angular test helpers (TestBed and friends): ComponentFixture, TestBed.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Angular Material select test harness: MatSelectHarness.
 import { MatSelectHarness } from '@angular/material/select/testing';
+// Our own code from ../../core/api/models: TaskStatus.
 import { TaskStatus } from '../../core/api/models';
+// Our own code from ./status-select: StatusSelect.
 import { StatusSelect } from './status-select';
 
 describe('StatusSelect', () => {

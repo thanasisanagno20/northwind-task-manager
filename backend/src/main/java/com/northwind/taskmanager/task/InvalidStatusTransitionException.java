@@ -1,6 +1,8 @@
 package com.northwind.taskmanager.task;
 
+// JDK: ordered collection.
 import java.util.List;
+// JDK: ways to collect a stream into a result.
 import java.util.stream.Collectors;
 
 /**

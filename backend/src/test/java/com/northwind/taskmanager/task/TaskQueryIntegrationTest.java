@@ -2,20 +2,33 @@ package com.northwind.taskmanager.task;
 
 // Imports: test base, demo users, JSON matchers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
 
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
 
+// Hamcrest: collection contains these items in order.
 import static org.hamcrest.Matchers.contains;
+// Hamcrest: contains these items in any order.
 import static org.hamcrest.Matchers.containsInAnyOrder;
+// Hamcrest: collection is empty.
 import static org.hamcrest.Matchers.empty;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// Spring test: check or set the request or response body.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end tests of reading tasks (list with filters, and single task).

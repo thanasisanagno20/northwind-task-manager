@@ -21,7 +21,9 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 // The library decoder that downloads Keycloak's public keys and verifies signatures.
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
+// JDK: general group of elements.
 import java.util.Collection;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 /**

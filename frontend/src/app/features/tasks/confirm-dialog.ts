@@ -1,4 +1,6 @@
+// Angular core: ChangeDetectionStrategy, Component, inject.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+// Angular Material buttons: MatButtonModule.
 import { MatButtonModule } from '@angular/material/button';
 // MAT_DIALOG_DATA is the token under which the opener's data is injected.
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';

@@ -1,5 +1,6 @@
 // TestBed builds components for tests, like a tiny Angular app.
 import { TestBed } from '@angular/core/testing';
+// Our own code from ./badges: OverdueBadge, PriorityBadge, StatusBadge.
 import { OverdueBadge, PriorityBadge, StatusBadge } from './badges';
 
 describe('badges', () => {

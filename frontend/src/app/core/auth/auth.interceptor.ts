@@ -1,8 +1,11 @@
+// Angular HTTP client and interceptors: HttpErrorResponse, HttpInterceptorFn, HttpRequest.
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+// Angular core: inject.
 import { inject } from '@angular/core';
 // RxJS helpers: catchError handles errors in a stream, from() turns a Promise into a stream,
 // switchMap continues with another stream, throwError re-raises an error.
 import { catchError, from, switchMap, throwError } from 'rxjs';
+// Our own code from ./auth.service: AuthService.
 import { AuthService } from './auth.service';
 
 /**

@@ -9,9 +9,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 // Spring's "this request is authenticated by this JWT" object.
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+// JDK: general group of elements.
 import java.util.Collection;
+// JDK: collection without duplicates.
 import java.util.Set;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
+// JDK: ways to collect a stream into a result.
 import java.util.stream.Collectors;
 
 /**

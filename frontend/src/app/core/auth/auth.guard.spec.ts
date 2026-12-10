@@ -1,8 +1,14 @@
+// Angular core: signal.
 import { signal } from '@angular/core';
+// Angular test helpers (TestBed and friends): TestBed.
 import { TestBed } from '@angular/core/testing';
+// Angular router (pages and navigation): ActivatedRouteSnapshot, RouterStateSnapshot.
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+// Our own code from ./auth.guard: authGuard.
 import { authGuard } from './auth.guard';
+// Our own code from ./auth.models: AuthStatus.
 import { AuthStatus } from './auth.models';
+// Our own code from ./auth.service: AuthService.
 import { AuthService } from './auth.service';
 
 describe('authGuard', () => {

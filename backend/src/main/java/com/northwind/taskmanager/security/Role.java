@@ -1,5 +1,6 @@
 package com.northwind.taskmanager.security;
 
+// JDK: a value that may be absent.
 import java.util.Optional;
 
 /** Application roles, backed by the Keycloak realm roles of the same name in lower case. */

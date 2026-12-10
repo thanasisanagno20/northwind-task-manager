@@ -2,31 +2,54 @@ package com.northwind.taskmanager.common.openapi;
 
 // The OpenAPI model classes below describe the API as a Java object tree that springdoc turns into JSON.
 import com.northwind.taskmanager.security.Caller;
+// Our own class SecurityProperties (package security).
 import com.northwind.taskmanager.security.SecurityProperties;
+// OpenAPI: reusable parts of the API description (schemas, security schemes).
 import io.swagger.v3.oas.models.Components;
+// OpenAPI: the root object of the generated API description.
 import io.swagger.v3.oas.models.OpenAPI;
+// OpenAPI: one endpoint (method + path) in the description.
 import io.swagger.v3.oas.models.Operation;
+// OpenAPI: title, version and text of the API.
 import io.swagger.v3.oas.models.info.Info;
+// OpenAPI: schema of a JSON array.
 import io.swagger.v3.oas.models.media.ArraySchema;
+// OpenAPI: the body content of a request or response.
 import io.swagger.v3.oas.models.media.Content;
+// OpenAPI: schema of an integer.
 import io.swagger.v3.oas.models.media.IntegerSchema;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import io.swagger.v3.oas.models.media.MediaType;
+// OpenAPI: schema of a JSON object.
 import io.swagger.v3.oas.models.media.ObjectSchema;
+// OpenAPI: generic schema of a value.
 import io.swagger.v3.oas.models.media.Schema;
+// OpenAPI: schema of a string.
 import io.swagger.v3.oas.models.media.StringSchema;
+// OpenAPI: one documented response.
 import io.swagger.v3.oas.models.responses.ApiResponse;
+// OpenAPI: the set of documented responses of an endpoint.
 import io.swagger.v3.oas.models.responses.ApiResponses;
+// OpenAPI: one OAuth2 flow (URLs and scopes).
 import io.swagger.v3.oas.models.security.OAuthFlow;
+// OpenAPI: the OAuth2 flows an API supports.
 import io.swagger.v3.oas.models.security.OAuthFlows;
+// OpenAPI: the OAuth2 scopes of a flow.
 import io.swagger.v3.oas.models.security.Scopes;
+// OpenAPI: says which security scheme an endpoint needs.
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+// OpenAPI: describes how clients authenticate (here OAuth2).
 import io.swagger.v3.oas.models.security.SecurityScheme;
 // springdoc generates the OpenAPI document from our controllers; a customizer lets us post-process it.
 import org.springdoc.core.customizers.OpenApiCustomizer;
+// springdoc: global settings of the API documentation generator.
 import org.springdoc.core.utils.SpringDocUtils;
+// Spring: method result is managed as a bean.
 import org.springframework.context.annotation.Bean;
+// Spring: class that defines beans.
 import org.springframework.context.annotation.Configuration;
 
+// JDK: collection without duplicates.
 import java.util.Set;
 
 /**

@@ -1,6 +1,10 @@
+// Angular test helpers (TestBed and friends): ComponentFixture, TestBed.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Our own code from ../../core/api/models: TaskSummary.
 import { TaskSummary } from '../../core/api/models';
+// Our own code from ../../../testing/fixtures: aTask, CAROL.
 import { aTask, CAROL } from '../../../testing/fixtures';
+// Our own code from ./task-table: TaskTable.
 import { TaskTable } from './task-table';
 
 describe('TaskTable', () => {

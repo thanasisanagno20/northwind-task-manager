@@ -4,7 +4,9 @@ package com.northwind.taskmanager.seed;
 import org.springframework.boot.ApplicationRunner;
 // Creates the bean only when a property has a given value.
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+// Spring: method result is managed as a bean.
 import org.springframework.context.annotation.Bean;
+// Spring: class that defines beans.
 import org.springframework.context.annotation.Configuration;
 
 /**

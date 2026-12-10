@@ -1,10 +1,15 @@
 package com.northwind.taskmanager.task;
 
+// Our own class BusinessTimeProperties (package common.time).
 import com.northwind.taskmanager.common.time.BusinessTimeProperties;
+// Spring: generic managed bean.
 import org.springframework.stereotype.Component;
 
+// JDK: source of the current time, replaceable in tests.
 import java.time.Clock;
+// JDK: a calendar date without time or zone.
 import java.time.LocalDate;
+// JDK: a time zone such as Europe/Athens.
 import java.time.ZoneId;
 
 /**

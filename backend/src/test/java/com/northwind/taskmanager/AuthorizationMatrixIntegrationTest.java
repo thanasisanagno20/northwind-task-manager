@@ -2,30 +2,53 @@ package com.northwind.taskmanager;
 
 // Imports: test base, demo users, JUnit parameterized tests and MockMvc helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// Our own class TaskStatus (package task).
 import com.northwind.taskmanager.task.TaskStatus;
+// JUnit: runs before every test.
 import org.junit.jupiter.api.BeforeEach;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: groups tests in an inner class.
 import org.junit.jupiter.api.Nested;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// JUnit: runs the same test with several inputs.
 import org.junit.jupiter.params.ParameterizedTest;
+// JUnit: one row of inputs for a parameterized test.
 import org.junit.jupiter.params.provider.Arguments;
+// JUnit: inputs produced by a method.
 import org.junit.jupiter.params.provider.MethodSource;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
+// Spring test: builds a fake request.
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+// JDK: growable list.
 import java.util.ArrayList;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
+// JDK: pipeline of element operations.
 import java.util.stream.Stream;
 
+// AssertJ: fluent assertion entry point.
 import static org.assertj.core.api.Assertions.assertThat;
+// MockMvc: builds a DELETE request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: builds a PATCH request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// MockMvc: builds a PUT request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**

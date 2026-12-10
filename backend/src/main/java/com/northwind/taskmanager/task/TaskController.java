@@ -1,30 +1,41 @@
 package com.northwind.taskmanager.task;
 
+// Our own class Caller (package security).
 import com.northwind.taskmanager.security.Caller;
 // Triggers validation of the request body (the annotations on CreateTaskRequest etc.).
 import jakarta.validation.Valid;
+// Spring: HTTP status codes.
 import org.springframework.http.HttpStatus;
 // Lets us choose the status code and headers of a response ourselves.
 import org.springframework.http.ResponseEntity;
 // One annotation per HTTP verb: they connect a method to "VERB + path".
 import org.springframework.web.bind.annotation.DeleteMapping;
+// Spring MVC: handles HTTP GET.
 import org.springframework.web.bind.annotation.GetMapping;
+// Spring MVC: handles HTTP PATCH.
 import org.springframework.web.bind.annotation.PatchMapping;
 // Takes a value from the URL path, e.g. the 42 in /api/tasks/42.
 import org.springframework.web.bind.annotation.PathVariable;
+// Spring MVC: handles HTTP POST.
 import org.springframework.web.bind.annotation.PostMapping;
+// Spring MVC: handles HTTP PUT.
 import org.springframework.web.bind.annotation.PutMapping;
 // Reads the JSON request body and converts it into a Java object.
 import org.springframework.web.bind.annotation.RequestBody;
+// Spring MVC: base path of a controller.
 import org.springframework.web.bind.annotation.RequestMapping;
 // Takes a value from the query string, e.g. ?status=TODO.
 import org.springframework.web.bind.annotation.RequestParam;
 // Sets the HTTP status of a method that returns nothing.
 import org.springframework.web.bind.annotation.ResponseStatus;
+// Spring MVC: controller that returns JSON.
 import org.springframework.web.bind.annotation.RestController;
 
+// JDK: a web address.
 import java.net.URI;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: 128-bit unique identifier, used for user and task ids.
 import java.util.UUID;
 
 // REST controller for tasks: thin on purpose, it only translates HTTP to service calls and back.

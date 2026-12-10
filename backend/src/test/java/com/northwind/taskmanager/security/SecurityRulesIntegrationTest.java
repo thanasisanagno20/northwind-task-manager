@@ -2,17 +2,28 @@ package com.northwind.taskmanager.security;
 
 // Imports: test base, demo users and MockMvc/Hamcrest helpers.
 import com.northwind.taskmanager.support.AbstractIntegrationTest;
+// Our own class TestUser (package support).
 import com.northwind.taskmanager.support.TestUser;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// OpenAPI or Spring: a content type such as application/json (see usage).
 import org.springframework.http.MediaType;
 
+// Hamcrest: text starts with a prefix.
 import static org.hamcrest.Matchers.startsWith;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// MockMvc: builds a POST request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+// Spring test: check or set the request or response body.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+// Spring test: check or set a header.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // End-to-end checks of the security filter chain: who gets 401, who gets 403, what is public.

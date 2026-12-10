@@ -2,44 +2,81 @@ package com.northwind.taskmanager.security;
 
 // Imports: Nimbus JOSE (a library that builds and signs real JWTs), a tiny JDK HTTP server, Spring test tools, Java utilities.
 import com.nimbusds.jose.JOSEObjectType;
+// Nimbus: signature algorithm names such as RS256.
 import com.nimbusds.jose.JWSAlgorithm;
+// Nimbus: the header part of a signed token.
 import com.nimbusds.jose.JWSHeader;
+// Nimbus: signs a token with an RSA private key (test tokens).
 import com.nimbusds.jose.crypto.RSASSASigner;
+// Nimbus: a set of public keys, the JSON Web Key Set that Keycloak publishes.
 import com.nimbusds.jose.jwk.JWKSet;
+// Nimbus: one RSA key pair in JWK form.
 import com.nimbusds.jose.jwk.RSAKey;
+// Nimbus: generates a fresh RSA key pair for tests.
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+// Nimbus: the claims (sub, iss, aud ...) inside a token.
 import com.nimbusds.jwt.JWTClaimsSet;
+// Nimbus: a signed token that can be serialized and verified.
 import com.nimbusds.jwt.SignedJWT;
+// Our own class TestcontainersConfiguration (package support).
 import com.northwind.taskmanager.support.TestcontainersConfiguration;
+// JDK built-in tiny HTTP server, used to fake Keycloak in tests.
 import com.sun.net.httpserver.HttpServer;
+// JUnit: runs once after all tests of the class.
 import org.junit.jupiter.api.AfterAll;
+// JUnit: readable name shown in test reports.
 import org.junit.jupiter.api.DisplayName;
+// JUnit: marks a test method.
 import org.junit.jupiter.api.Test;
+// Spring: inject a bean here.
 import org.springframework.beans.factory.annotation.Autowired;
+// Spring Boot test: provides MockMvc for HTTP-level tests.
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+// Spring Boot test: starts the full application context.
 import org.springframework.boot.test.context.SpringBootTest;
+// Spring: pull another configuration class in.
 import org.springframework.context.annotation.Import;
+// Spring test: register settings at test start.
 import org.springframework.test.context.DynamicPropertyRegistry;
+// Spring test: supplies settings known only at runtime.
 import org.springframework.test.context.DynamicPropertySource;
+// Spring test: calls controllers without a real server.
 import org.springframework.test.web.servlet.MockMvc;
+// Spring test: result of a MockMvc call to assert on.
 import org.springframework.test.web.servlet.ResultActions;
 
+// JDK: input/output failure.
 import java.io.IOException;
+// JDK: a stream we write bytes to.
 import java.io.OutputStream;
+// JDK: wraps an I/O failure so it needs no throws clause.
 import java.io.UncheckedIOException;
+// JDK: host and port pair.
 import java.net.InetSocketAddress;
+// JDK: standard text encodings (UTF-8).
 import java.nio.charset.StandardCharsets;
+// JDK: an amount of time.
 import java.time.Duration;
+// JDK: a moment on the timeline (UTC).
 import java.time.Instant;
+// JDK: legacy date type (only where a library needs it).
 import java.util.Date;
+// JDK: ordered collection.
 import java.util.List;
+// JDK: key to value collection.
 import java.util.Map;
+// JDK: function from a value to a value of the same type.
 import java.util.function.UnaryOperator;
 
+// Hamcrest: text contains a substring.
 import static org.hamcrest.Matchers.containsString;
+// MockMvc: builds a GET request.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+// Spring test: check or set a header.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+// MockMvc: assert on a JSON field.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+// MockMvc: assert on the HTTP status.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
