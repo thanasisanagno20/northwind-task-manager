@@ -72,6 +72,9 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         addRows(rows, Endpoint.UPDATE_TASK, 200, 200, 404, 403, 403, 403);
         addRows(rows, Endpoint.DELETE_TASK, 204, 204, 404, 403, 403, 403);
         addRows(rows, Endpoint.CHANGE_STATUS, 200, 200, 404, 200, 404, 404);
+        addRows(rows, Endpoint.GET_HISTORY, 200, 200, 404, 200, 404, 404);
+        addRows(rows, Endpoint.LIST_COMMENTS, 200, 200, 404, 200, 404, 404);
+        addRows(rows, Endpoint.ADD_COMMENT, 201, 201, 404, 201, 404, 404);
         // Without a token every endpoint is 401; with a token but no application role it is 403 (A-07).
         for (Endpoint endpoint : Endpoint.values()) {
             Ownership ownership = endpoint.targetsTask() ? Ownership.OWN : Ownership.NONE;
@@ -186,7 +189,10 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
         GET_TASK,
         UPDATE_TASK,
         DELETE_TASK,
-        CHANGE_STATUS;
+        CHANGE_STATUS,
+        GET_HISTORY,
+        LIST_COMMENTS,
+        ADD_COMMENT;
 
         boolean targetsTask() {
             return ordinal() >= GET_TASK.ordinal();
@@ -207,6 +213,10 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
                 case DELETE_TASK -> delete("/api/tasks/{id}", taskId);
                 case CHANGE_STATUS -> patch("/api/tasks/{id}/status", taskId).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"IN_PROGRESS\"}");
+                case GET_HISTORY -> get("/api/tasks/{id}/history", taskId);
+                case LIST_COMMENTS -> get("/api/tasks/{id}/comments", taskId);
+                case ADD_COMMENT -> post("/api/tasks/{id}/comments", taskId).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"Looks good\"}");
             };
         }
     }

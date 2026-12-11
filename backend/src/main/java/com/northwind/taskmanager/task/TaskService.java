@@ -1,6 +1,9 @@
 package com.northwind.taskmanager.task;
 
+import com.northwind.taskmanager.history.StatusChange;
+import com.northwind.taskmanager.history.StatusChangeRepository;
 import com.northwind.taskmanager.security.Caller;
+import com.northwind.taskmanager.user.AppUser;
 import com.northwind.taskmanager.user.AppUserRepository;
 import com.northwind.taskmanager.user.AssigneeDirectory;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +26,8 @@ import java.util.List;
 public class TaskService {
 
     private final TaskRepository taskRepository;
+    private final TaskAccess taskAccess;
+    private final StatusChangeRepository statusChangeRepository;
     private final AppUserRepository userRepository;
     private final AssigneeDirectory assigneeDirectory;
     private final TaskMapper taskMapper;
@@ -31,10 +36,13 @@ public class TaskService {
     private final TransactionTemplate writeTransaction;
     private final TransactionTemplate readTransaction;
 
-    public TaskService(TaskRepository taskRepository, AppUserRepository userRepository,
+    public TaskService(TaskRepository taskRepository, TaskAccess taskAccess,
+                       StatusChangeRepository statusChangeRepository, AppUserRepository userRepository,
                        AssigneeDirectory assigneeDirectory, TaskMapper taskMapper, Clock clock,
                        PlatformTransactionManager transactionManager) {
         this.taskRepository = taskRepository;
+        this.taskAccess = taskAccess;
+        this.statusChangeRepository = statusChangeRepository;
         this.userRepository = userRepository;
         this.assigneeDirectory = assigneeDirectory;
         this.taskMapper = taskMapper;
@@ -65,7 +73,8 @@ public class TaskService {
 
     /**
      * Creates a task in TODO, created by the caller now (FR-20, FR-21, FR-44). The assignee must hold the assignee
-     * role and must not be the caller (A-05).
+     * role and must not be the caller (A-05). The first history entry ({@code null -> TODO}) is written in the
+     * same transaction as the task (BON-03).
      *
      * <p>Not one transaction on purpose: the assignee is validated against Keycloak first, without holding a database
      * connection, and only the insert runs in a transaction. The directory guarantees the assignee's
@@ -75,10 +84,12 @@ public class TaskService {
     public TaskDetails create(CreateTaskRequest request, Caller caller) {
         assigneeDirectory.requireAssignable(request.assigneeId(), caller);
         return writeTransaction.execute(status -> {
-            Task task = Task.create(request.title(), request.description(), request.priority(), request.dueDate(),
-                    userRepository.getReferenceById(request.assigneeId()),
-                    userRepository.getReferenceById(caller.id()), now());
-            return taskMapper.toDetails(taskRepository.save(task), caller.role());
+            Instant now = now();
+            AppUser creator = userRepository.getReferenceById(caller.id());
+            Task task = taskRepository.save(Task.create(request.title(), request.description(), request.priority(),
+                    request.dueDate(), userRepository.getReferenceById(request.assigneeId()), creator, now));
+            statusChangeRepository.save(StatusChange.creation(task, creator, now));
+            return taskMapper.toDetails(task, caller.role());
         });
     }
 
@@ -123,7 +134,12 @@ public class TaskService {
     @Transactional
     public TaskDetails changeStatus(long taskId, ChangeStatusRequest request, Caller caller) {
         Task task = findAccessible(taskId, caller);
-        task.changeStatus(request.status(), caller.role(), now());
+        TaskStatus from = task.getStatus();
+        Instant now = now();
+        task.changeStatus(request.status(), caller.role(), now);
+        // Same transaction as the change: a failed history insert rolls the status change back, and vice versa.
+        statusChangeRepository.save(
+                StatusChange.transition(task, from, userRepository.getReferenceById(caller.id()), now));
         taskRepository.flush();
         return taskMapper.toDetails(task, caller.role());
     }
@@ -135,13 +151,8 @@ public class TaskService {
         taskRepository.delete(findAccessible(taskId, caller));
     }
 
-    /**
-     * The single object-level authorization check (ADR-005): an assigner may access any task, an assignee only tasks
-     * assigned to them. Missing and foreign tasks both end in {@link TaskNotFoundException} (404).
-     */
     private Task findAccessible(long taskId, Caller caller) {
-        return taskRepository.findOne(TaskSpecifications.hasId(taskId).and(TaskSpecifications.visibleTo(caller)))
-                .orElseThrow(() -> new TaskNotFoundException(taskId));
+        return taskAccess.require(taskId, caller);
     }
 
     private Task findCurrentVersion(long taskId, long expectedVersion, Caller caller) {
