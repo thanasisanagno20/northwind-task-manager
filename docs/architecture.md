@@ -7,7 +7,7 @@ the HTTP contract is in [api-contract.md](api-contract.md).
 ## 1. System context (C4 level 1)
 
 ```mermaid
-flowchart LR
+flowchart TD
     lead["Team lead<br/>(assigner)"]
     member["Team member<br/>(assignee)"]
     tm["Northwind Task Manager<br/>(web app)"]
@@ -24,7 +24,7 @@ About 15 people use one shared instance. There is no external system other than 
 ## 2. Containers (C4 level 2)
 
 ```mermaid
-flowchart LR
+flowchart TD
     browser["Browser<br/>Angular SPA"]
     subgraph compose["docker compose network"]
         fe["frontend<br/>nginx: static SPA + reverse proxy<br/>:4200 → 8080 in container"]
@@ -202,7 +202,7 @@ Two layers (SEC-01):
 | `POST /api/tasks` | 201 | 403 | — | 401 |
 | `PUT /api/tasks/{id}` | 200 | 403 | 403 | 401 |
 | `DELETE /api/tasks/{id}` | 204 | 403 | 403 | 401 |
-| `PATCH /api/tasks/{id}/status` | 200 (any different status) | 200 / 409 | 404 | 401 |
+| `PATCH /api/tasks/{id}/status` | 200 (any different status) | 200 / 409 (invalid transition or stale version) | 404 | 401 |
 | `GET /api/tasks/{id}/history` | 200 | 200 | 404 | 401 |
 | `GET /api/tasks/{id}/comments` | 200 | 200 | 404 | 401 |
 | `POST /api/tasks/{id}/comments` | 201 | 201 | 404 | 401 |
@@ -236,7 +236,7 @@ tokens with a test RSA key served from a stub JWKS endpoint to prove issuer, aud
 |---|---|
 | Errors | `@RestControllerAdvice` returns RFC 9457 `application/problem+json` for 400 (with `errors[]` field list), 401, 403, 404, 409, 500. No stack traces or SQL messages in responses; unexpected errors are logged with a correlation id. |
 | Validation | Bean Validation on request records; domain rules (transitions, assignee role) in the service. The frontend mirrors constraints for usability only. |
-| Concurrency | `@Version` on `Task`; PUT requires `version`; the service compares it explicitly with the stored one (copying DTO fields onto a loaded entity would otherwise ignore it); stale → 409. `ObjectOptimisticLockingFailureException` (e.g. two concurrent PATCHes) also maps to 409. A status change bumps the version, so an open edit form gets 409 and reloads. |
+| Concurrency | `@Version` on `Task`; PUT and PATCH status both require `version`; the service compares it explicitly with the stored one (copying DTO fields onto a loaded entity would otherwise ignore it); stale → 409. `ObjectOptimisticLockingFailureException` (e.g. two concurrent PATCHes) also maps to 409. A status change bumps the version, so an open edit form gets 409 and reloads. |
 | 401/403 bodies | Custom `AuthenticationEntryPoint` / `AccessDeniedHandler` write problem+json and keep the `WWW-Authenticate: Bearer` header; the advice never turns security exceptions into 500. |
 | Time | Instants stored as `timestamptz` (UTC); due dates as `date`; business zone configurable. |
 | Transactions | Status change + history row in one transaction; create writes the initial history row (`from_status = null`). |

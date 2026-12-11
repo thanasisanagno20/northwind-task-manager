@@ -1,17 +1,23 @@
-# Defaults target a backend started on the host next to `docker compose up postgres keycloak`.
-# Every property can be overridden with its relaxed-binding environment variable
-# (e.g. SPRING_DATASOURCE_URL); secrets use the variable names shared with docker-compose.yml.
-# All credentials below are DEMO-ONLY defaults.
+# Defaults target a backend started on the host next to the compose stack with the dev override
+# (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up postgres keycloak`).
+# Every property can be overridden with its relaxed-binding environment variable (e.g. SPRING_DATASOURCE_URL).
+# There are NO default secrets: the database password and the Keycloak client secret must be supplied
+# (inside compose as a configuration tree, see docker-compose.yml; on the host as SPRING_DATASOURCE_PASSWORD and
+# APP_KEYCLOAK_CLIENT_SECRET). Startup fails fast without them instead of running with a known password.
+# Demo helpers (seed data, Swagger UI) are OFF by default and switched on explicitly by the demo stack.
+# Port of the embedded web server (8080 is Keycloak's).
 server:
   port: 8081
 
 spring:
   application:
+    # Shown in logs.
     name: task-manager-backend
   datasource:
+    # Connection URL; inside Docker it is overridden by SPRING_DATASOURCE_URL (host "postgres" instead of localhost).
     url: jdbc:postgresql://localhost:5432/taskmanager
+    # The application's own database role (it cannot touch Keycloak's database). The password is not here: see the top.
     username: taskmanager
-    password: ${APP_DB_PASSWORD:redacted-demo-value}
   jpa:
     # Entities never leave the service layer, so lazy loading outside transactions is a bug, not a feature.
     open-in-view: false
@@ -20,6 +26,7 @@ spring:
       ddl-auto: validate
   mvc:
     problemdetails:
+      # Lets Spring MVC itself answer in RFC 9457 format (our GlobalExceptionHandler refines it).
       enabled: true
   http:
     client:
@@ -27,48 +34,61 @@ spring:
       connect-timeout: 2s
       read-timeout: 5s
 
+# springdoc generates the OpenAPI document and the Swagger UI page.
 springdoc:
-  # OpenAPI at /v3/api-docs and Swagger UI at /swagger-ui.html; APP_API_DOCS_ENABLED=false turns both off.
+  # OpenAPI at /v3/api-docs and Swagger UI at /swagger-ui.html; off unless APP_API_DOCS_ENABLED=true (the demo stack sets it).
   api-docs:
-    enabled: ${APP_API_DOCS_ENABLED:true}
+    enabled: ${APP_API_DOCS_ENABLED:false}
   swagger-ui:
-    enabled: ${APP_API_DOCS_ENABLED:true}
+    enabled: ${APP_API_DOCS_ENABLED:false}
+    # Address of the Swagger UI page.
     path: /swagger-ui.html
     # Log in through Keycloak with Authorization Code + PKCE as the public client task-manager-swagger; its only
     # redirect URI is http://localhost:8081/swagger-ui/oauth2-redirect.html.
     oauth:
+      # The public Keycloak client Swagger UI logs in as (it has no secret).
       client-id: task-manager-swagger
+      # PKCE protects the authorization code from being stolen and reused.
       use-pkce-with-authorization-code-grant: true
+      # Ask only for the basic OpenID scope.
       scopes: openid
   # Error responses are documented per operation by OpenApiConfig, not derived from every @ExceptionHandler.
   override-with-generic-response: false
+  # Document only our API, not Spring's internal endpoints.
   paths-to-match: /api/**
 
+# Spring Boot Actuator: operational endpoints.
 management:
   endpoints:
     web:
       exposure:
+        # Expose ONLY the health endpoint over HTTP (others such as env or beans stay hidden).
         include: health
   endpoint:
     health:
+      # The health answer is just UP/DOWN, without component details that could help an attacker.
       show-details: never
 
+# Our own settings, bound to the @ConfigurationProperties classes.
 app:
   # Zone that decides "today" for overdue tasks (A-01).
   time-zone: Europe/Athens
   seed:
     # Load demo tasks on the first start of an empty database (A-15); never repeated, never over existing tasks.
-    enabled: ${APP_SEED_ENABLED:true}
+    enabled: ${APP_SEED_ENABLED:false}
   security:
     # Public issuer as the browser sees Keycloak; must equal the token's `iss` claim exactly (ADR-003).
     issuer-uri: http://localhost:8080/realms/northwind
     # Where the backend itself downloads signing keys; inside compose: http://keycloak:8080/realms/northwind/...
     jwk-set-uri: http://localhost:8080/realms/northwind/protocol/openid-connect/certs
+    # Name that must appear in the token's `aud` claim (Keycloak adds it through an audience mapper).
     audience: task-manager-backend
   keycloak:
     # Admin API base URL reachable from the backend; inside compose: http://keycloak:8080
     admin-base-url: http://localhost:8080
+    # The realm whose users are listed.
     realm: northwind
+    # The confidential client the backend uses for the Admin API (its secret is not stored here).
     client-id: task-manager-backend
-    client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:redacted-demo-value}
+    # How long the list of assignees is cached (see AssigneeDirectory).
     assignee-cache-ttl: 60s

@@ -1,7 +1,9 @@
 // Angular Material 3 theme. Fonts come from the system stack (no Google Fonts) so the page loads
 // under the strict `default-src 'self'` Content-Security-Policy (architecture §8).
+// Load Angular Material's Sass API under the name "mat".
 @use '@angular/material' as mat;
 
+// The list of fonts to try in order: the first one installed on the user's computer wins.
 $font-stack:
   system-ui,
   -apple-system,
@@ -11,21 +13,27 @@ $font-stack:
   Arial,
   sans-serif;
 
+// Define the whole theme on <html>: it creates the --mat-sys-* CSS variables every component uses.
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
+        // Main colour family and a secondary accent family.
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
+      // Use the system font stack above.
       typography: $font-stack,
+      // 0 = normal spacing (negative values make controls more compact).
       density: 0,
     )
   );
 }
 
+// Page-wide defaults, taken from the theme variables.
 body {
+  // Light theme only (no dark mode).
   color-scheme: light;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
@@ -40,6 +48,8 @@ body {
   outline-offset: 2px;
 }
 
+// Hides text visually while keeping it available to screen readers (used for table captions and
+// the header of the actions column).
 .visually-hidden {
   position: absolute;
   width: 1px;

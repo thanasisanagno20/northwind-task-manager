@@ -130,7 +130,7 @@
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${KC_BACKEND_CLIENT_SECRET:redacted-demo-value}",
+      "secret": "${KC_BACKEND_CLIENT_SECRET}",
       "protocol": "openid-connect",
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
@@ -186,7 +186,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "redacted-demo-value",
+          "value": "${ALICE_PASSWORD}",
           "temporary": false
         }
       ],
@@ -205,7 +205,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "redacted-demo-value",
+          "value": "${BOB_PASSWORD}",
           "temporary": false
         }
       ],
@@ -224,7 +224,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "redacted-demo-value",
+          "value": "${CAROL_PASSWORD}",
           "temporary": false
         }
       ],
@@ -243,7 +243,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "redacted-demo-value",
+          "value": "${DAVE_PASSWORD}",
           "temporary": false
         }
       ],

@@ -1,7 +1,11 @@
+<!-- Dialog title: changes with the mode. mat-dialog-title also names the dialog for screen readers. -->
 <h2 mat-dialog-title>{{ isEdit ? 'Edit task' : 'New task' }}</h2>
 
+<!-- [formGroup] connects this form to the FormGroup in the .ts file. (ngSubmit) runs save() on Enter or on the
+     submit button. novalidate turns off the browser's own pop-up validation: Angular shows the messages instead. -->
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <mat-dialog-content>
+    <!-- Thin animated bar while loading or saving. -->
     @if (busy()) {
       <mat-progress-bar
         mode="indeterminate"
@@ -9,9 +13,11 @@
       />
     }
 
+    <!-- A message that is not tied to one field. role="alert" makes screen readers read it at once. -->
     @if (formError(); as message) {
       <div class="form-error" role="alert">
         <p>{{ message }}</p>
+        <!-- Offer the matching recovery action. -->
         @if (conflict()) {
           <button mat-stroked-button type="button" (click)="reload()">Reload task</button>
         } @else if (loadFailed()) {
@@ -22,8 +28,11 @@
 
     <mat-form-field class="full">
       <mat-label>Title</mat-label>
+      <!-- formControlName links the input to form.controls.title. cdkFocusInitial: focus starts here. -->
       <input matInput formControlName="title" required cdkFocusInitial autocomplete="off" />
+      <!-- Live character counter (counts the same way the backend does). -->
       <mat-hint align="end">{{ length(form.controls.title.value) }} / {{ titleMax }}</mat-hint>
+      <!-- Shown only when the control has an error and was touched. -->
       <mat-error>{{ error(form.controls.title, 'Title') }}</mat-error>
     </mat-form-field>
 
@@ -40,6 +49,7 @@
       <mat-form-field>
         <mat-label>Priority</mat-label>
         <mat-select formControlName="priority" required>
+          <!-- One option per priority, shown with a friendly label. -->
           @for (priority of priorities; track priority) {
             <mat-option [value]="priority">{{ priority | priorityLabel }}</mat-option>
           }
@@ -58,10 +68,12 @@
     <mat-form-field class="full">
       <mat-label>Assignee</mat-label>
       <mat-select formControlName="assigneeId" required>
+        <!-- The options come from the backend (people with the assignee role, never the caller). -->
         @for (assignee of assigneeOptions(); track assignee.id) {
           <mat-option [value]="assignee.id">{{ assignee.fullName }}</mat-option>
         }
       </mat-select>
+      <!-- Explains an empty dropdown caused by an outage rather than by missing users. -->
       @if (assigneesUnavailable()) {
         <mat-hint class="warning">Assignee list unavailable. Please try again later.</mat-hint>
       }
@@ -70,7 +82,9 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
+    <!-- mat-dialog-close closes without a result; the page then does nothing. -->
     <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <!-- type="submit" triggers (ngSubmit). Disabled while busy, after a conflict, or when the task is gone. -->
     <button mat-flat-button type="submit" [disabled]="!canSave()">
       {{ isEdit ? 'Save changes' : 'Create task' }}
     </button>

@@ -23,51 +23,51 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
   missing PKCE and foreign redirect URI rejected; service account lists users with `view-users` only (ADR-018: Option A accepted)
 
 ## Phase 3 — Backend core
-- [ ] P3.1 Spring Boot scaffold *(Must)*
-- [ ] P3.2 Security configuration *(Must)*
-- [ ] P3.3 Schema & persistence *(Must)*
-- [ ] P3.4 User sync *(Must)*
-- [ ] P3.5 Task domain rules *(Must)*
-- [ ] P3.6 Task API with authorization *(Must)*
-- [ ] P3.7 Error handling & validation *(Must)* — gate: L2 green, authz review sign-off
+- [x] P3.1 Spring Boot scaffold *(Must)*
+- [x] P3.2 Security configuration *(Must)*
+- [x] P3.3 Schema & persistence *(Must)*
+- [x] P3.4 User sync *(Must)*
+- [x] P3.5 Task domain rules *(Must)*
+- [x] P3.6 Task API with authorization *(Must)*
+- [x] P3.7 Error handling & validation *(Must)* — gate passed: L2 green (260 backend tests)
 
 ## Phase 4 — Backend extensions
-- [ ] P4.1 Status history *(Should)*
-- [ ] P4.2 Comments *(Should)*
-- [ ] P4.3 OpenAPI / Swagger *(Should)*
-- [ ] P4.4 Demo data seeding *(Must)* — gate: all backend tests green, review sign-off
+- [x] P4.1 Status history *(Should)*
+- [x] P4.2 Comments *(Should)*
+- [x] P4.3 OpenAPI / Swagger *(Should)*
+- [x] P4.4 Demo data seeding *(Must)* — gate passed: all backend tests green (demo data is off by default; compose turns it on)
 
 ## Phase 5 — Frontend
-- [ ] P5.1 Angular scaffold *(Must)*
-- [ ] P5.2 Authentication *(Must)*
-- [ ] P5.3 API client & models *(Must)*
-- [ ] P5.4 Task list *(Must)*
-- [ ] P5.5 Filters *(Must)*
-- [ ] P5.6 Task modals *(Must)*
-- [ ] P5.7 Details, history, comments *(Should)*
-- [ ] P5.8 Frontend unit tests *(Should)* — gate: lint/test/build green, review, accessibility pass
+- [x] P5.1 Angular scaffold *(Must)*
+- [x] P5.2 Authentication *(Must)*
+- [x] P5.3 API client & models *(Must)*
+- [x] P5.4 Task list *(Must)*
+- [x] P5.5 Filters *(Must)*
+- [x] P5.6 Task modals *(Must)*
+- [x] P5.7 Details, history, comments *(Should)*
+- [x] P5.8 Frontend unit tests *(Should)* — gate passed: lint, 138 unit tests and production build green
 
 ## Phase 6 — Integration & containerization
-- [ ] P6.1 Backend image *(Must)*
-- [ ] P6.2 Frontend image ‖ *(Must)*
-- [ ] P6.3 Full compose wiring *(Must)* — gate: `down -v` → `up --build` all healthy, both roles usable
+- [x] P6.1 Backend image *(Must)*
+- [x] P6.2 Frontend image ‖ *(Must)*
+- [x] P6.3 Full compose wiring *(Must)* — gate passed: `down -v` → `up --build --wait` healthy, both roles usable (checked with the P6 gate script)
 
 ## Phase 7 — Automated QA & hardening
-- [ ] P7.1 API security suite L4 *(Must)*
+- [x] P7.1 API security suite L4 *(Must)* — `scripts/api-security-suite.mjs`, 33 checks against the running stack, all green
 - [ ] P7.2 E2E UI suite L5 *(Should)*
-- [ ] P7.3 CI pipeline *(Must)*
+- [x] P7.3 CI pipeline *(Must)* — `.github/workflows/ci.yml`; first run on PR #5 (2026-12-11): backend, frontend and stack jobs all green (4 min)
 - [ ] P7.5 Full review pass *(Must)* — gate: CI green on `main`, zero open high findings
 
 ## Phase 8 — Documentation
-- [ ] P8.1 README *(Must)*
+- [x] P8.1 README *(Must)* — quick start, logins, architecture, assumptions, production notes, troubleshooting
 - [ ] P8.2 Developer docs *(Should)*
 - [ ] P8.3 User manual with hand-taken screenshots *(Should)*
 - [ ] P8.4 Documentation review *(Should)*
-- [ ] P8.5 Traceability closure *(Must)*
+- [x] P8.5 Traceability closure *(Must)* — Code and Test columns filled for every FR, NFR, SEC and BON row; L5 rows say "not implemented"
 
 ## Phase 9 — Release
-- [ ] P9.1 Fresh-clone release check *(Must)*
-- [ ] P9.2 History audit *(Must)*
+- [x] P9.1 Fresh-clone release check *(Must)* — clone of `fix/secrets-and-safe-defaults` from GitHub: `docker compose up --build --wait` healthy, realm and frontend answer, API security suite 33/33 (2026-12-11)
+- [~] P9.2 History audit *(Must)* — 88 commits, one author, no attribution lines, no "fix/update/wip" subjects; the 9 old demo values were scrubbed from all branches and force-pushed (2026-12-11); GitHub keeps them under refs/pull/* until support purges them; gitleaks not run
 - [ ] P9.3 Tag `v1.0.0`, release notes, repo public (ask first) *(Must)*
 
 ## Second pass (Could, after v1.0.0)
@@ -78,3 +78,6 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [ ] Markdown link check in CI
 - [ ] `scripts/qa.ps1`
 - [ ] Re-run P9.1, tag `v1.1.0`
+
+> Status 2026-12-10: Phases 0–6 are done. Code-review fixes (secrets, safe defaults, assignee paging, version on PATCH status,
+> nginx hardening) are on branch `fix/secrets-and-safe-defaults`, not pushed yet. Next: Phase 7.

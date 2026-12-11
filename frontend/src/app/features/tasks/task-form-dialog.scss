@@ -1,3 +1,6 @@
+/* Styles of the create/edit dialog. In SCSS a nested block (like "p" inside ".form-error") applies only inside its parent. */
+
+/* The dialog body is a vertical stack of fields. min-width keeps it comfortable but never wider than 80% of a phone screen. */
 mat-dialog-content {
   display: flex;
   flex-direction: column;
@@ -5,20 +8,24 @@ mat-dialog-content {
   min-width: min(560px, 80vw);
 }
 
+/* Fields that fill the whole row. */
 .full {
   width: 100%;
 }
 
+/* Priority and due date sit side by side and wrap onto two lines on narrow screens. */
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
 
   mat-form-field {
+    /* Each field may grow and shrink, with a preferred width of 200px. */
     flex: 1 1 200px;
   }
 }
 
+/* The message box above the form; colours come from the Material theme's error roles. */
 .form-error {
   margin-bottom: 12px;
   padding: 8px 12px;
@@ -30,11 +37,13 @@ mat-dialog-content {
     margin: 0 0 8px;
   }
 
+  /* No extra gap under the last paragraph. */
   p:last-child {
     margin-bottom: 0;
   }
 }
 
+/* The "assignee list unavailable" hint is shown in the error colour. */
 .warning {
   color: var(--mat-sys-error);
 }

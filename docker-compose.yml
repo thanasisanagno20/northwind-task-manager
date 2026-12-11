@@ -1,58 +1,102 @@
-# Northwind Task Manager — whole stack: `docker compose up --build`.
-# Defaults are demo-only values; override them in a .env file (see .env.example).
+# Northwind Task Manager — whole stack: `docker compose up --build`, then open http://localhost:4200.
+# No secret is stored in this repository: the `secrets-init` service generates random ones on the first
+# start (see docker/secrets/init-secrets.sh) and prints the demo logins to its log.
+# Project name: prefix of the container, network and volume names.
 name: northwind-task-manager
 
+# "services" = the containers. Each block below is one container.
 services:
+  # One-shot job: creates the secrets volume content, prints the demo logins, then exits.
+  secrets-init:
+    # Reuses the postgres image only because it is already needed and has a shell and base64/head/tr.
+    image: postgres:17.12-alpine
+    # Needs root to write into the freshly created volume.
+    user: root
+    # Replace the image's normal start command with our script.
+    entrypoint: ["/bin/sh", "/init-secrets.sh"]
+    volumes:
+      # The shared volume where the secrets are written.
+      - secrets:/secrets
+      # The script itself, mounted read-only (:ro).
+      - ./docker/secrets/init-secrets.sh:/init-secrets.sh:ro
+    # A one-shot job: do not restart it when it finishes.
+    restart: "no"
+
+  # The database server, shared by Keycloak and the application (two separate databases and roles).
   postgres:
+    # Exact version, the same major version the tests use.
     image: postgres:17.12-alpine
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-redacted-demo-value}
+      # The _FILE form makes the image read the password from a file instead of an environment variable.
+      POSTGRES_PASSWORD_FILE: /secrets/postgres_superuser_password
       POSTGRES_DB: postgres
-      # Read by docker/postgres/init/01-create-databases.sh
-      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-redacted-demo-value}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-redacted-demo-value}
     volumes:
+      # Database files survive container restarts (named volume).
       - postgres-data:/var/lib/postgresql/data
+      # Read-only access to the secrets.
+      - secrets:/secrets:ro
+      # Scripts in this folder run once when the database is first created.
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
-    ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    # No published port: only the other containers need the database. To reach it from a tool or a
+    # backend run on the host, add the override: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+    # Start only after the secrets job finished successfully.
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    # Docker marks the container "healthy" only when this command succeeds; other services wait for that.
     healthcheck:
       # A real authenticated query over TCP: the temporary server used while init scripts run listens
       # on the Unix socket only, and the query fails until the taskmanager role and database exist.
-      test: ["CMD-SHELL", "PGPASSWORD=\"$$APP_DB_PASSWORD\" psql -h 127.0.0.1 -U taskmanager -d taskmanager -tAc 'select 1' >/dev/null"]
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$(cat /secrets/app_db_password)\" psql -h 127.0.0.1 -U taskmanager -d taskmanager -tAc 'select 1' >/dev/null"]
+      # Check every 5 seconds; each check may take 5 seconds; give up after 20 failures.
       interval: 5s
       timeout: 5s
       retries: 20
+    # The process can never gain more privileges than it started with.
+    security_opt: ["no-new-privileges:true"]
+    # Memory ceiling for the container.
+    mem_limit: 512m
+    # Restart after a crash or a reboot, unless it was stopped by hand.
     restart: unless-stopped
 
+  # The identity provider: login page, tokens, users and roles (realm imported from keycloak/).
   keycloak:
+    # Exact version (Keycloak 26).
     image: quay.io/keycloak/keycloak:26.8.2
-    # Dev mode (plain HTTP) for a zero-setup local demo; imports keycloak/*-realm.json on first start
-    # and skips the import when the realm already exists in the database.
+    # Keycloak cannot read secrets from files itself; the wrapper exports them for this process only.
+    entrypoint: ["/bin/bash", "/entrypoint.sh"]
+    # Dev mode (plain HTTP, relaxed caches) is a conscious choice for a zero-setup local demo: see ADR-019.
+    # It imports keycloak/*-realm.json on first start and skips the import when the realm already exists.
     command: ["start-dev", "--import-realm"]
     environment:
+      # Store Keycloak data in PostgreSQL (not the built-in H2 file database), in its own database and role.
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-redacted-demo-value}
       # Hostname v2: the browser reaches Keycloak at localhost:8080, so tokens must always carry
       # iss=http://localhost:8080/realms/northwind. Back-channel calls from the backend container
       # (http://keycloak:8080) may use the hostname they arrived on.
       # Fixed on purpose: the issuer, the realm's redirect URIs and the backend's issuer check all use it.
       KC_HOSTNAME: http://localhost:8080
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Enables the /health endpoints (used by the healthcheck below, on the management port 9000).
       KC_HEALTH_ENABLED: "true"
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-redacted-demo-value}
-      # Substituted into the realm file at import time (${KC_BACKEND_CLIENT_SECRET:default})
-      KC_BACKEND_CLIENT_SECRET: ${KC_BACKEND_CLIENT_SECRET:-redacted-demo-value}
+      # Username of the first admin (its password comes from the secrets, see entrypoint.sh).
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
     volumes:
+      # The secrets (read-only) and the wrapper script that exports them.
+      - secrets:/secrets:ro
+      - ./docker/keycloak/entrypoint.sh:/entrypoint.sh:ro
+      # The realm definition that --import-realm loads on first start.
       - ./keycloak:/opt/keycloak/data/import:ro
     ports:
-      # Localhost only: dev mode runs plain HTTP with a demo admin password, so it must not be reachable from the LAN.
+      # Localhost only: dev mode runs plain HTTP, so it must not be reachable from the LAN.
       - "127.0.0.1:8080:8080"
+    # Needs the secrets and a healthy database first.
     depends_on:
+      secrets-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     healthcheck:
@@ -65,8 +109,91 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+      # Failures during the first 30 seconds do not count (Keycloak needs time to start).
       start_period: 30s
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
     restart: unless-stopped
 
+  # The Spring Boot REST API.
+  backend:
+    # Built from backend/Dockerfile (no ready-made image).
+    build: ./backend
+    environment:
+      # Spring reads SPRING_DATASOURCE_URL as the property spring.datasource.url (relaxed binding).
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/taskmanager
+      # The database password and the Keycloak client secret are files of a configuration tree.
+      SPRING_CONFIG_IMPORT: configtree:/secrets/backend/
+      # Tokens are checked against the public issuer (what the browser sees), but the signing keys and the
+      # Admin API are fetched over the internal network (ADR-003).
+      APP_SECURITY_ISSUER_URI: http://localhost:8080/realms/northwind
+      APP_SECURITY_JWK_SET_URI: http://keycloak:8080/realms/northwind/protocol/openid-connect/certs
+      APP_KEYCLOAK_ADMIN_BASE_URL: http://keycloak:8080
+      # The application itself defaults both to off; this demo stack switches them on explicitly.
+      # ${NAME:-default}: use the value from .env or the shell, otherwise "true".
+      APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
+      APP_API_DOCS_ENABLED: ${APP_API_DOCS_ENABLED:-true}
+    volumes:
+      # "subpath: backend" mounts only the backend folder of the volume. Only the backend's own two secrets are visible to it, not the other services' passwords.
+      - type: volume
+        source: secrets
+        target: /secrets/backend
+        read_only: true
+        volume:
+          subpath: backend
+    ports:
+      # Published only for Swagger UI (its Keycloak redirect URI is http://localhost:8081/...); the SPA uses /api via nginx.
+      - "127.0.0.1:8081:8081"
+    # Starts last of the back-end services: the database and Keycloak must be healthy first.
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      # The actuator health endpoint must answer with status UP.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health | grep -q '\"UP\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    # Container hardening: the root filesystem is read-only (only /tmp, in memory, is writable), all Linux
+    # capabilities are dropped, and privileges cannot grow.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    restart: unless-stopped
+
+  # nginx serving the Angular app and proxying /api to the backend.
+  frontend:
+    build: ./frontend
+    ports:
+      # The realm registers exactly http://localhost:4200/ as redirect URI, so this port is fixed.
+      - "127.0.0.1:4200:8080"
+    # Opens only after the backend is healthy, so the first page load can already call the API.
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # The home page must answer.
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Same hardening as the backend.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    restart: unless-stopped
+
+# Named volumes managed by Docker. postgres-data holds the database; secrets holds the generated passwords.
+# `docker compose down -v` deletes both, which resets the installation (new random passwords, empty database).
 volumes:
   postgres-data:
+  secrets:
