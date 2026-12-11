@@ -16,9 +16,11 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [x] P1.3 API contract *(Must)* — `docs/api-contract.md`; review: 3 blockers + 8 should-fix applied
 
 ## Phase 2 — Repository & infrastructure
-- [ ] P2.1 Repository bootstrap *(Must)* — ask before creating the GitHub repo and before pushing
-- [ ] P2.2 Database service *(Must)*
-- [ ] P2.3 Keycloak realm & service *(Must)* — gate: 4 users log in; token has roles + audience
+- [x] P2.1 Repository bootstrap *(Must)* — private repo created, `main` pushed (user approved 2026-12-09)
+- [x] P2.2 Database service *(Must)* — two databases, two least-privilege roles, cross-access denied (verified)
+- [x] P2.3 Keycloak realm & service *(Must)* — gate passed: 4 users log in via real PKCE form flow; tokens carry
+  `iss=http://localhost:8080/realms/northwind`, `aud=task-manager-backend`, correct role; password grant rejected;
+  missing PKCE and foreign redirect URI rejected; service account lists users with `view-users` only (ADR-018: Option A accepted)
 
 ## Phase 3 — Backend core
 - [ ] P3.1 Spring Boot scaffold *(Must)*

@@ -44,7 +44,7 @@ flowchart LR
 |---|---|---|
 | `frontend` | Angular SPA built with Node, served by nginx (non-root) | UI; proxies `/api` to the backend so the browser sees one origin (no CORS); sets security headers (CSP etc.). |
 | `backend` | Spring Boot (Java 21) | REST API, authorization, business rules, persistence, OpenAPI. Stateless; trusts only JWTs from the `northwind` realm. |
-| `keycloak` | Keycloak 26 in dev mode | Login page, token issuance, roles, users. Realm imported from `keycloak/realm-export.json` at startup. |
+| `keycloak` | Keycloak 26 in dev mode | Login page, token issuance, roles, users. Realm imported from `keycloak/northwind-realm.json` at startup. |
 | `postgres` | PostgreSQL 17 | Two databases with separate least-privilege users: `keycloak` and `taskmanager`. |
 
 Startup order is enforced by healthchecks: `postgres` → `keycloak` → `backend` → `frontend`
@@ -72,7 +72,7 @@ sequenceDiagram
     API-->>SPA: 200 {id, username, fullName, role}
     Note over SPA,KC: Before expiry the SPA refreshes with the refresh_token (POST /token grant_type=refresh_token)
     U->>SPA: Logout
-    SPA->>KC: redirect /logout?id_token_hint=…&post_logout_redirect_uri=http://localhost:4200
+    SPA->>KC: redirect /logout?id_token_hint=…&post_logout_redirect_uri=http://localhost:4200/
     KC-->>SPA: session ended → next visit redirects to login
 ```
 
@@ -219,8 +219,10 @@ tokens with a test RSA key served from a stub JWKS endpoint to prove issuer, aud
 
 - Every authenticated request upserts the caller into `app_user` (id = `sub`, `preferred_username`, `name`) so tasks can
   reference users by foreign key and show names without calling Keycloak per row.
-- The assignee list comes from the Keycloak Admin API (`GET /admin/realms/northwind/roles/assignee/users`) using the
-  `task-manager-backend` service account, which has only `realm-management/view-users`. Results are cached briefly
+- The assignee list comes from the Keycloak Admin API using the `task-manager-backend` service account, which has
+  only `realm-management/view-users` (plus the `kc-admin-api` scope Keycloak 26.8 requires). Because
+  `GET /roles/{role}/users` would also need `view-realm`, the backend lists users and filters by their realm role
+  mappings (see ADR-018). Results are cached briefly
   (default 60 s) and upserted into `app_user` so a task can be assigned to someone who has never logged in.
 - Create/update validates that the chosen assignee is in that list and is not the caller (A-05); otherwise 400 with a
   field error. On update the check runs only when `assigneeId` changes. The caller is excluded from the list.

@@ -86,7 +86,7 @@ The columns *Code* and *Test* are filled in during implementation (P8.5 traceabi
 | NFR-02 | Backend is a Java Spring Boot REST API. | Tech | `backend/` (Spring Boot 3.5, Java 21) | L1, L2 | | |
 | NFR-03 | Database is PostgreSQL. | Tech | postgres service; Flyway migrations | L2 Testcontainers | | |
 | NFR-04 | Authentication via Keycloak (OAuth2/OIDC). | Tech | realm `northwind`; resource server; frontend OIDC | L4, L5 | | |
-| NFR-05 | Two Keycloak realm roles: `assigner` and `assignee`. | Tech | `keycloak/realm-export.json` | L4 token check in global setup | | |
+| NFR-05 | Two Keycloak realm roles: `assigner` and `assignee`. | Tech | `keycloak/northwind-realm.json` | L4 token check in global setup | | |
 | NFR-06 | At least 1 assigner and 2 assignee test users (we ship alice; bob, carol, dave). | Tech | realm JSON users | L4/L5 log in as each | | |
 | NFR-07 | Realm configuration is imported automatically at startup, no admin-console clicks. | Tech | `start-dev --import-realm` + mount | L7 compose job (fresh volume) | | |
 | NFR-08 | One `docker-compose.yml` with services postgres, keycloak, backend, frontend. | Docker | `docker-compose.yml` | L7 | | |

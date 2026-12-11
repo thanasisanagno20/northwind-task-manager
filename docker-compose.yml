@@ -1,0 +1,72 @@
+# Northwind Task Manager — whole stack: `docker compose up --build`.
+# Defaults are demo-only values; override them in a .env file (see .env.example).
+name: northwind-task-manager
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-redacted-demo-value}
+      POSTGRES_DB: postgres
+      # Read by docker/postgres/init/01-create-databases.sh
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-redacted-demo-value}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-redacted-demo-value}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      # A real authenticated query over TCP: the temporary server used while init scripts run listens
+      # on the Unix socket only, and the query fails until the taskmanager role and database exist.
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$APP_DB_PASSWORD\" psql -h 127.0.0.1 -U taskmanager -d taskmanager -tAc 'select 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    # Dev mode (plain HTTP) for a zero-setup local demo; imports keycloak/*-realm.json on first start
+    # and skips the import when the realm already exists in the database.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-redacted-demo-value}
+      # Hostname v2: the browser reaches Keycloak at localhost:8080, so tokens must always carry
+      # iss=http://localhost:8080/realms/northwind. Back-channel calls from the backend container
+      # (http://keycloak:8080) may use the hostname they arrived on.
+      # Fixed on purpose: the issuer, the realm's redirect URIs and the backend's issuer check all use it.
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-redacted-demo-value}
+      # Substituted into the realm file at import time (${KC_BACKEND_CLIENT_SECRET:default})
+      KC_BACKEND_CLIENT_SECRET: ${KC_BACKEND_CLIENT_SECRET:-redacted-demo-value}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    ports:
+      # Localhost only: dev mode runs plain HTTP with a demo admin password, so it must not be reachable from the LAN.
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl/wget; bash's /dev/tcp sends a raw request to the management port.
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
