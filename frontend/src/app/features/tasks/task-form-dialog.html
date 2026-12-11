@@ -1,0 +1,78 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit task' : 'New task' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content>
+    @if (busy()) {
+      <mat-progress-bar
+        mode="indeterminate"
+        [attr.aria-label]="saving() ? 'Saving task' : 'Loading task'"
+      />
+    }
+
+    @if (formError(); as message) {
+      <div class="form-error" role="alert">
+        <p>{{ message }}</p>
+        @if (conflict()) {
+          <button mat-stroked-button type="button" (click)="reload()">Reload task</button>
+        } @else if (loadFailed()) {
+          <button mat-stroked-button type="button" (click)="reload()">Try again</button>
+        }
+      </div>
+    }
+
+    <mat-form-field class="full">
+      <mat-label>Title</mat-label>
+      <input matInput formControlName="title" required cdkFocusInitial autocomplete="off" />
+      <mat-hint align="end">{{ length(form.controls.title.value) }} / {{ titleMax }}</mat-hint>
+      <mat-error>{{ error(form.controls.title, 'Title') }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field class="full">
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="4"></textarea>
+      <mat-hint align="end">
+        {{ length(form.controls.description.value) }} / {{ descriptionMax }}
+      </mat-hint>
+      <mat-error>{{ error(form.controls.description, 'Description') }}</mat-error>
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Priority</mat-label>
+        <mat-select formControlName="priority" required>
+          @for (priority of priorities; track priority) {
+            <mat-option [value]="priority">{{ priority | priorityLabel }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ error(form.controls.priority, 'Priority') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Due date</mat-label>
+        <!-- Native date input: its value is a plain YYYY-MM-DD string, so no time-zone shift. -->
+        <input matInput type="date" formControlName="dueDate" required max="9999-12-31" />
+        <mat-error>{{ error(form.controls.dueDate, 'Due date') }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field class="full">
+      <mat-label>Assignee</mat-label>
+      <mat-select formControlName="assigneeId" required>
+        @for (assignee of assigneeOptions(); track assignee.id) {
+          <mat-option [value]="assignee.id">{{ assignee.fullName }}</mat-option>
+        }
+      </mat-select>
+      @if (assigneesUnavailable()) {
+        <mat-hint class="warning">Assignee list unavailable. Please try again later.</mat-hint>
+      }
+      <mat-error>{{ error(form.controls.assigneeId, 'Assignee') }}</mat-error>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="!canSave()">
+      {{ isEdit ? 'Save changes' : 'Create task' }}
+    </button>
+  </mat-dialog-actions>
+</form>

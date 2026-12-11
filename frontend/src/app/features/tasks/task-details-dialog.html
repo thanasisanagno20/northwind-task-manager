@@ -1,0 +1,152 @@
+<h2 mat-dialog-title>{{ task()?.title ?? 'Task details' }}</h2>
+
+<mat-dialog-content>
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading task details" />
+  }
+
+  @if (loadError(); as message) {
+    <div class="error-box" role="alert">
+      <p>{{ message }}</p>
+      @if (!gone()) {
+        <button mat-stroked-button type="button" (click)="load()">Try again</button>
+      }
+    </div>
+  }
+
+  @if (task(); as task) {
+    <section aria-label="Task">
+      <dl class="facts">
+        <div>
+          <dt>Status</dt>
+          <dd>
+            <app-status-select
+              [status]="task.status"
+              [allowedTransitions]="task.allowedTransitions"
+              [disabled]="statusPending()"
+              [label]="'Change status of ' + task.title"
+              (statusChange)="changeStatus($event)"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>Priority</dt>
+          <dd><app-priority-badge [priority]="task.priority" /></dd>
+        </div>
+        <div>
+          <dt>Due date</dt>
+          <dd class="due">
+            <time [attr.datetime]="task.dueDate">{{ task.dueDate | dueDate }}</time>
+            @if (task.overdue) {
+              <app-overdue-badge />
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Assignee</dt>
+          <dd>{{ task.assignee.fullName }}</dd>
+        </div>
+        <div>
+          <dt>Assigned by</dt>
+          <dd>{{ task.createdBy.fullName }}</dd>
+        </div>
+        <div>
+          <dt>Created at</dt>
+          <dd>
+            <time [attr.datetime]="task.createdAt">{{
+              task.createdAt | date: 'd MMM y, HH:mm'
+            }}</time>
+          </dd>
+        </div>
+      </dl>
+
+      @if (statusError(); as message) {
+        <p class="error-box" role="alert">{{ message }}</p>
+      }
+
+      <h3>Description</h3>
+      @if (task.description) {
+        <p class="description">{{ task.description }}</p>
+      } @else {
+        <p class="muted">No description.</p>
+      }
+    </section>
+
+    <section aria-labelledby="history-heading">
+      <h3 id="history-heading">Status history</h3>
+      @if (historyError()) {
+        <div class="section-error" role="alert">
+          <p>The status history could not be loaded.</p>
+          <button mat-stroked-button type="button" (click)="loadHistory()">Retry history</button>
+        </div>
+      } @else if (history().length === 0) {
+        <p class="muted">No status changes yet.</p>
+      } @else {
+        <ol class="timeline">
+          @for (entry of history(); track entry.id) {
+            <li>
+              <span class="change">
+                @if (entry.fromStatus) {
+                  {{ entry.fromStatus | statusLabel }} → {{ entry.toStatus | statusLabel }}
+                } @else {
+                  Created as {{ entry.toStatus | statusLabel }}
+                }
+              </span>
+              <span class="meta">
+                by {{ entry.changedBy.fullName }},
+                <time [attr.datetime]="entry.changedAt">{{
+                  entry.changedAt | date: 'd MMM y, HH:mm'
+                }}</time>
+              </span>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <section aria-labelledby="comments-heading">
+      <h3 id="comments-heading">Comments</h3>
+      @if (commentsError()) {
+        <div class="section-error" role="alert">
+          <p>The comments could not be loaded.</p>
+          <button mat-stroked-button type="button" (click)="loadComments()">Retry comments</button>
+        </div>
+      } @else if (comments().length === 0) {
+        <p class="muted">No comments yet.</p>
+      } @else {
+        <ul class="comments">
+          @for (comment of comments(); track comment.id) {
+            <li>
+              <div class="meta">
+                <strong>{{ comment.author.fullName }}</strong>
+                <time [attr.datetime]="comment.createdAt">{{
+                  comment.createdAt | date: 'd MMM y, HH:mm'
+                }}</time>
+              </div>
+              <p class="body">{{ comment.body }}</p>
+            </li>
+          }
+        </ul>
+      }
+
+      <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="comment-form" novalidate>
+        @if (commentError(); as message) {
+          <p class="error-box" role="alert">{{ message }}</p>
+        }
+        <mat-form-field class="full">
+          <mat-label>Add a comment</mat-label>
+          <textarea matInput formControlName="body" rows="3" required></textarea>
+          <mat-hint align="end">
+            {{ length(commentForm.controls.body.value) }} / {{ commentMax }}
+          </mat-hint>
+          <mat-error>{{ error(commentForm.controls.body, 'Comment') }}</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="posting()">Add comment</button>
+      </form>
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()">Close</button>
+</mat-dialog-actions>
