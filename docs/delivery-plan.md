@@ -59,15 +59,15 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [ ] P7.5 Full review pass *(Must)* — gate: CI green on `main`, zero open high findings
 
 ## Phase 8 — Documentation
-- [ ] P8.1 README *(Must)*
+- [x] P8.1 README *(Must)* — quick start, logins, architecture, assumptions, production notes, troubleshooting
 - [ ] P8.2 Developer docs *(Should)*
 - [ ] P8.3 User manual with hand-taken screenshots *(Should)*
 - [ ] P8.4 Documentation review *(Should)*
-- [ ] P8.5 Traceability closure *(Must)*
+- [x] P8.5 Traceability closure *(Must)* — Code and Test columns filled for every FR, NFR, SEC and BON row; L5 rows say "not implemented"
 
 ## Phase 9 — Release
 - [ ] P9.1 Fresh-clone release check *(Must)*
-- [ ] P9.2 History audit *(Must)*
+- [~] P9.2 History audit *(Must)* — 88 commits, one author, no attribution lines, no "fix/update/wip" subjects; BLOCKER: 56 commits still contain the old demo client secret (see decision A/B/C)
 - [ ] P9.3 Tag `v1.0.0`, release notes, repo public (ask first) *(Must)*
 
 ## Second pass (Could, after v1.0.0)
