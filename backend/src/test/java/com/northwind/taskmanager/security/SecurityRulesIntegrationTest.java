@@ -1,0 +1,73 @@
+package com.northwind.taskmanager.security;
+
+import com.northwind.taskmanager.support.AbstractIntegrationTest;
+import com.northwind.taskmanager.support.TestUser;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class SecurityRulesIntegrationTest extends AbstractIntegrationTest {
+
+    @Test
+    @DisplayName("SEC-02: request without a token gets 401 problem+json and a Bearer challenge")
+    void missingTokenIsUnauthenticated() throws Exception {
+        mockMvc.perform(get("/api/tasks"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://northwind.example/problems/unauthenticated"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.instance").value("/api/tasks"));
+    }
+
+    @Test
+    @DisplayName("SEC-02: malformed bearer token gets 401 with error=invalid_token")
+    void malformedTokenIsUnauthenticated() throws Exception {
+        mockMvc.perform(get("/api/tasks").header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer error=\"invalid_token\"")))
+                .andExpect(jsonPath("$.type").value("https://northwind.example/problems/unauthenticated"));
+    }
+
+    @Test
+    @DisplayName("A-07: authenticated user without an application role gets 403 problem+json")
+    void userWithoutRoleIsForbidden() throws Exception {
+        mockMvc.perform(get("/api/tasks").with(TestUser.NOROLE.token()))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://northwind.example/problems/forbidden"))
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    @DisplayName("SEC-04: assignee is rejected by the filter chain before the request body is read")
+    void assigneeCannotReachAssignerEndpointEvenWithGarbageBody() throws Exception {
+        mockMvc.perform(post("/api/tasks").with(TestUser.BOB.token())
+                        .contentType(MediaType.APPLICATION_JSON).content("{not json"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("https://northwind.example/problems/forbidden"));
+    }
+
+    @Test
+    @DisplayName("Paths outside /api and the health endpoint are denied even with a valid role")
+    void unknownPathsAreDenied() throws Exception {
+        mockMvc.perform(get("/actuator/env").with(TestUser.ALICE.token()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Health endpoint is public and reveals no details")
+    void healthIsPublicWithoutDetails() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"status\":\"UP\"}", true));
+    }
+}

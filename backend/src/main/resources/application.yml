@@ -1,0 +1,54 @@
+# Defaults target a backend started on the host next to `docker compose up postgres keycloak`.
+# Every property can be overridden with its relaxed-binding environment variable
+# (e.g. SPRING_DATASOURCE_URL); secrets use the variable names shared with docker-compose.yml.
+# All credentials below are DEMO-ONLY defaults.
+server:
+  port: 8081
+
+spring:
+  application:
+    name: task-manager-backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/taskmanager
+    username: taskmanager
+    password: ${APP_DB_PASSWORD:redacted-demo-value}
+  jpa:
+    # Entities never leave the service layer, so lazy loading outside transactions is a bug, not a feature.
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only checks that the mappings match it.
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  http:
+    client:
+      # Bounds how long a request waits on the Keycloak Admin API before answering 503.
+      connect-timeout: 2s
+      read-timeout: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  # Zone that decides "today" for overdue tasks (A-01).
+  time-zone: Europe/Athens
+  security:
+    # Public issuer as the browser sees Keycloak; must equal the token's `iss` claim exactly (ADR-003).
+    issuer-uri: http://localhost:8080/realms/northwind
+    # Where the backend itself downloads signing keys; inside compose: http://keycloak:8080/realms/northwind/...
+    jwk-set-uri: http://localhost:8080/realms/northwind/protocol/openid-connect/certs
+    audience: task-manager-backend
+  keycloak:
+    # Admin API base URL reachable from the backend; inside compose: http://keycloak:8080
+    admin-base-url: http://localhost:8080
+    realm: northwind
+    client-id: task-manager-backend
+    client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:redacted-demo-value}
+    assignee-cache-ttl: 60s

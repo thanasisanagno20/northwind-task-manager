@@ -1,0 +1,63 @@
+package com.northwind.taskmanager.support;
+
+import com.northwind.taskmanager.security.KeycloakRealmRoleConverter;
+import com.northwind.taskmanager.user.KeycloakUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
+/** The users of the shipped realm (same fixed ids), plus one without any application role. */
+public enum TestUser {
+
+    ALICE("a11ce000-0000-4000-8000-000000000001", "alice", "Alice Anderson", "assigner"),
+    BOB("b0b00000-0000-4000-8000-000000000002", "bob", "Bob Brown", "assignee"),
+    CAROL("ca201000-0000-4000-8000-000000000003", "carol", "Carol Clark", "assignee"),
+    DAVE("da7e0000-0000-4000-8000-000000000004", "dave", "Dave Davis", "assignee"),
+    NOROLE("0e0e0000-0000-4000-8000-000000000005", "norole", "Nora Role", "offline_access");
+
+    private final UUID id;
+    private final String username;
+    private final String fullName;
+    private final String realmRole;
+
+    TestUser(String id, String username, String fullName, String realmRole) {
+        this.id = UUID.fromString(id);
+        this.username = username;
+        this.fullName = fullName;
+        this.realmRole = realmRole;
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public String username() {
+        return username;
+    }
+
+    public String fullName() {
+        return fullName;
+    }
+
+    public KeycloakUser asKeycloakUser() {
+        return new KeycloakUser(id, username, fullName);
+    }
+
+    /**
+     * A MockMvc token for this user. {@code jwt()} bypasses the decoder, so the production role converter is plugged
+     * in explicitly to keep the realm-role mapping under test.
+     */
+    public JwtRequestPostProcessor token() {
+        return jwt()
+                .jwt(builder -> builder
+                        .subject(id.toString())
+                        .claim("preferred_username", username)
+                        .claim("name", fullName)
+                        .claim("realm_access", Map.of("roles", List.of(realmRole, "default-roles-northwind"))))
+                .authorities(new KeycloakRealmRoleConverter());
+    }
+}
