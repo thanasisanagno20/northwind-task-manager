@@ -55,7 +55,7 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 ## Phase 7 — Automated QA & hardening
 - [x] P7.1 API security suite L4 *(Must)* — `scripts/api-security-suite.mjs`, 33 checks against the running stack, all green
 - [ ] P7.2 E2E UI suite L5 *(Should)*
-- [~] P7.3 CI pipeline *(Must)* — `.github/workflows/ci.yml` written (backend + coverage, frontend, stack + suite); not yet run on GitHub
+- [x] P7.3 CI pipeline *(Must)* — `.github/workflows/ci.yml`; first run on PR #5 (2026-12-11): backend, frontend and stack jobs all green (4 min)
 - [ ] P7.5 Full review pass *(Must)* — gate: CI green on `main`, zero open high findings
 
 ## Phase 8 — Documentation
