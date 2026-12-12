@@ -91,19 +91,20 @@ jobs:
 
   # ---------- secrets: scan the whole git history for passwords, keys and tokens ----------
   secrets:
-    # A fresh Ubuntu virtual machine.
+    # A fresh Ubuntu virtual machine; it already has Docker.
     runs-on: ubuntu-latest
-    # On pull requests the action lists the PR's commits through the API, which needs read access to pull requests (still read-only).
-    permissions:
-      contents: read
-      pull-requests: read
     steps:
-      # Download the repository WITH its full history (fetch-depth 0), because the scan reads every commit, not only the latest files.
+      # Download the repository WITH its full history and all branches (fetch-depth 0), because the scan reads every commit.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # gitleaks looks for secrets with known patterns (cloud keys, tokens, private keys) in all commits; the job fails if it finds one.
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          # The token lets the action read the pull request's commits (it can only read, see "permissions" above).
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Run gitleaks (a fixed version) from its official container image on the whole history of every branch.
+      # It looks for known kinds of secrets (cloud keys, tokens, private keys) and the job fails if it finds one.
+      # The repository is mounted read-only (:ro). The three GIT_CONFIG_* variables tell git inside the container to
+      # trust the folder, although it belongs to another user. --redact keeps a found value out of the log.
+      - name: Scan the full history
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.24.3
+          git /repo --log-opts=--all --redact --verbose
