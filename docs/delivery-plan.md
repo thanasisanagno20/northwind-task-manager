@@ -56,11 +56,11 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [x] P7.1 API security suite L4 *(Must)* — `scripts/api-security-suite.mjs`, 33 checks against the running stack, all green
 - [ ] P7.2 E2E UI suite L5 *(Should)*
 - [x] P7.3 CI pipeline *(Must)* — `.github/workflows/ci.yml`; first run on PR #5 (2026-12-11): backend, frontend and stack jobs all green (4 min)
-- [ ] P7.5 Full review pass *(Must)* — gate: CI green on `main`, zero open high findings
+- [x] P7.5 Full review pass *(Must)* — CI green on `main` (run of d4e061c); both high findings of the code review are fixed (secrets, seed default); remaining findings are medium-low and recorded with reasons in the review note
 
 ## Phase 8 — Documentation
 - [x] P8.1 README *(Must)* — quick start, logins, architecture, assumptions, production notes, troubleshooting
-- [ ] P8.2 Developer docs *(Should)*
+- [x] P8.2 Developer docs *(Should)* — `docs/developer-guide.md`, `CONTRIBUTING.md`
 - [ ] P8.3 User manual with hand-taken screenshots *(Should)*
 - [ ] P8.4 Documentation review *(Should)*
 - [x] P8.5 Traceability closure *(Must)* — Code and Test columns filled for every FR, NFR, SEC and BON row; L5 rows say "not implemented"
@@ -71,10 +71,10 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [ ] P9.3 Tag `v1.0.0`, release notes, repo public (ask first) *(Must)*
 
 ## Second pass (Could, after v1.0.0)
-- [ ] P7.4 Dependency, image and secret scanning (L6)
-- [ ] `docs/operations.md`
+- [~] P7.4 Dependency, image and secret scanning (L6) — gitleaks job in CI and Dependabot added; image scan (Trivy) not added
+- [x] `docs/operations.md`
 - [ ] Automatic user-manual screenshots
-- [ ] `CONTRIBUTING.md`, `CHANGELOG.md`
+- [x] `CONTRIBUTING.md`, `CHANGELOG.md`
 - [ ] Markdown link check in CI
 - [ ] `scripts/qa.ps1`
 - [ ] Re-run P9.1, tag `v1.1.0`

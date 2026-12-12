@@ -88,3 +88,18 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  # ---------- secrets: scan the whole git history for passwords, keys and tokens ----------
+  secrets:
+    # A fresh Ubuntu virtual machine.
+    runs-on: ubuntu-latest
+    steps:
+      # Download the repository WITH its full history (fetch-depth 0), because the scan reads every commit, not only the latest files.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # gitleaks looks for secrets with known patterns (cloud keys, tokens, private keys) in all commits; the job fails if it finds one.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          # The token lets the action read the pull request's commits (it can only read, see "permissions" above).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

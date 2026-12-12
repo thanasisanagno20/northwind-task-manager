@@ -78,7 +78,8 @@ flowchart TD
 * PostgreSQL holds two databases with two least-privilege roles, so Keycloak and the application cannot read each other's data.
 
 More detail: [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md) (ADRs),
-[docs/api-contract.md](docs/api-contract.md), [docs/keycloak-realm-explained.md](docs/keycloak-realm-explained.md).
+[docs/api-contract.md](docs/api-contract.md), [docs/keycloak-realm-explained.md](docs/keycloak-realm-explained.md),
+[docs/developer-guide.md](docs/developer-guide.md), [docs/operations.md](docs/operations.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md).
 
 ## Project layout
 

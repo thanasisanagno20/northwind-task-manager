@@ -1,0 +1,38 @@
+# Dependabot opens pull requests when a dependency or a base image has a newer or a security-fixed version.
+version: 2
+updates:
+  # Java libraries of the backend (Maven, pom.xml).
+  - package-ecosystem: maven
+    # The folder that contains pom.xml.
+    directory: /backend
+    # Look for updates once a week.
+    schedule:
+      interval: weekly
+  # JavaScript libraries of the frontend (npm, package.json).
+  - package-ecosystem: npm
+    # The folder that contains package.json.
+    directory: /frontend
+    # Look for updates once a week.
+    schedule:
+      interval: weekly
+  # Base images in the Dockerfiles (maven, temurin, node, nginx).
+  - package-ecosystem: docker
+    # The backend Dockerfile.
+    directory: /backend
+    # Look for updates once a week.
+    schedule:
+      interval: weekly
+  # Base images in the frontend Dockerfile.
+  - package-ecosystem: docker
+    # The frontend Dockerfile.
+    directory: /frontend
+    # Look for updates once a week.
+    schedule:
+      interval: weekly
+  # The versions of the actions used by the CI workflow.
+  - package-ecosystem: github-actions
+    # The repository root (Dependabot finds .github/workflows by itself).
+    directory: /
+    # Look for updates once a week.
+    schedule:
+      interval: weekly
