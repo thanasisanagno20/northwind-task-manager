@@ -67,7 +67,7 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 
 ## Phase 9 — Release
 - [x] P9.1 Fresh-clone release check *(Must)* — clone of `fix/secrets-and-safe-defaults` from GitHub: `docker compose up --build --wait` healthy, realm and frontend answer, API security suite 33/33 (2026-12-11)
-- [~] P9.2 History audit *(Must)* — 88 commits, one author, no attribution lines, no "fix/update/wip" subjects; the 9 old demo values were scrubbed from all branches and force-pushed (2026-12-11); GitHub keeps them under refs/pull/* until support purges them; gitleaks not run
+- [x] P9.2 History audit *(Must)* — 88 commits, one author, no attribution lines, no "fix/update/wip" subjects; the 9 old demo values were scrubbed from all branches and force-pushed (2026-12-11); GitHub keeps them under refs/pull/* until support purges them; gitleaks 8.24.3 over all branches in CI (PR #6): 91 commits, no leaks
 - [ ] P9.3 Tag `v1.0.0`, release notes, repo public (ask first) *(Must)*
 
 ## Second pass (Could, after v1.0.0)
