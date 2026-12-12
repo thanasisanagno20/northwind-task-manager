@@ -6,7 +6,7 @@
 
 # ---- Stage 1: build ----
 # Maven + a full JDK 21 (the compiler). "AS build" names the stage so the next stage can copy from it.
-FROM maven:3.9.16-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 # All following commands run in /src.
 WORKDIR /src
 # Dependencies first, so code changes reuse the cached dependency layer.
