@@ -18,7 +18,7 @@ RUN npm run build
 
 # ---- Stage 2: serve with nginx ----
 # nginx that runs as a normal user (uid 101) instead of root.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 # Our nginx configuration: security headers, SPA fallback, /api proxy, rate limit.
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 # Only the built files are copied from the first stage; Node and the source code stay behind.
