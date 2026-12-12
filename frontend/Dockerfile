@@ -5,7 +5,7 @@
 
 # ---- Stage 1: build the Angular app ----
 # Node 24 on Alpine Linux; "AS build" names the stage.
-FROM node:24.23.0-alpine AS build
+FROM node:26.14.0-alpine AS build
 WORKDIR /src
 # Copy only the dependency lists first, so the (slow) npm install is cached until they change.
 COPY package.json package-lock.json ./
