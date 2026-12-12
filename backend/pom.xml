@@ -24,7 +24,7 @@
         <!-- Compile for Java 21 (a long-term-support release). -->
         <java.version>21</java.version>
         <!-- 2.8.x is the springdoc line for Spring Boot 3.5 (3.x targets Boot 4); 2.8.17 is built on Boot 3.5.13. -->
-        <springdoc.version>2.8.17</springdoc.version>
+        <springdoc.version>2.10.1</springdoc.version>
         <!-- JaCoCo measures which lines the tests run (coverage). 0.8.14 understands the newest Java class files. -->
         <jacoco.version>0.8.14</jacoco.version>
         <!-- Empty default: the JaCoCo agent fills this property in, and surefire's argLine below appends to it. -->
