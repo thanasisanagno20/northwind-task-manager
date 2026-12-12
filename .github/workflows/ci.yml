@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Download the repository's files into the runner.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Install Java 21 (the same as the Docker image); "cache: maven" keeps downloaded libraries between runs.
       - uses: actions/setup-java@v4
         with:
@@ -42,7 +42,7 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Node 24, the same major version as the Docker image; "cache: npm" keeps downloaded packages between runs.
       - uses: actions/setup-node@v4
         with:
@@ -70,7 +70,7 @@ jobs:
   stack:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Download the repository WITH its full history and all branches (fetch-depth 0), because the scan reads every commit.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Run gitleaks (a fixed version) from its official container image on the whole history of every branch.
