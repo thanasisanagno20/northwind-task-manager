@@ -8,6 +8,10 @@ updates:
     # Look for updates once a week.
     schedule:
       interval: weekly
+    # Do not propose major versions (for example Spring Boot 3 -> 4): they can break the build and need a planned migration.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   # JavaScript libraries of the frontend (npm, package.json).
   - package-ecosystem: npm
     # The folder that contains package.json.
@@ -15,6 +19,10 @@ updates:
     # Look for updates once a week.
     schedule:
       interval: weekly
+    # Do not propose major versions (for example Spring Boot 3 -> 4): they can break the build and need a planned migration.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   # Base images in the Dockerfiles (maven, temurin, node, nginx).
   - package-ecosystem: docker
     # The backend Dockerfile.
@@ -22,6 +30,13 @@ updates:
     # Look for updates once a week.
     schedule:
       interval: weekly
+    # Do not propose major versions (for example Spring Boot 3 -> 4): they can break the build and need a planned migration.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # The tag of the maven image also names the JDK (…-temurin-21), so even a minor Maven bump could change Java.
+      - dependency-name: "maven"
+        update-types: ["version-update:semver-minor"]
   # Base images in the frontend Dockerfile.
   - package-ecosystem: docker
     # The frontend Dockerfile.
@@ -29,6 +44,10 @@ updates:
     # Look for updates once a week.
     schedule:
       interval: weekly
+    # Do not propose major versions (for example Spring Boot 3 -> 4): they can break the build and need a planned migration.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   # The versions of the actions used by the CI workflow.
   - package-ecosystem: github-actions
     # The repository root (Dependabot finds .github/workflows by itself).
@@ -36,3 +55,7 @@ updates:
     # Look for updates once a week.
     schedule:
       interval: weekly
+    # Do not propose major versions (for example Spring Boot 3 -> 4): they can break the build and need a planned migration.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
