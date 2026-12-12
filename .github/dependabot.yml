@@ -34,9 +34,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # The tag of the maven image also names the JDK (…-temurin-21), so even a minor Maven bump could change Java.
+      # The tag of the maven image also names the JDK (…-temurin-21) and the project stays on Java 21,
+      # so every update of this image is ignored; it is changed by hand when Java itself is upgraded.
       - dependency-name: "maven"
-        update-types: ["version-update:semver-minor"]
   # Base images in the frontend Dockerfile.
   - package-ecosystem: docker
     # The frontend Dockerfile.
