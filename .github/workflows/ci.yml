@@ -93,6 +93,10 @@ jobs:
   secrets:
     # A fresh Ubuntu virtual machine.
     runs-on: ubuntu-latest
+    # On pull requests the action lists the PR's commits through the API, which needs read access to pull requests (still read-only).
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       # Download the repository WITH its full history (fetch-depth 0), because the scan reads every commit, not only the latest files.
       - uses: actions/checkout@v4
