@@ -33,7 +33,7 @@ jobs:
         run: ./mvnw -B verify -Pcoverage
       # Keep the coverage report with the job so it can be downloaded and opened.
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-coverage
           path: backend/target/site/jacoco
