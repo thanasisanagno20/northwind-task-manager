@@ -3,7 +3,7 @@
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - Unreleased (date is set when the tag is created)
+## [1.0.0] - 2026-12-12
 
 First release: the complete Northwind Task Manager, started with one command (`docker compose up --build`).
 
