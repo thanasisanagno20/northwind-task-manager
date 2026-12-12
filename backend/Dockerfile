@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests \
 
 # ---- Stage 2: run ----
 # Only a JRE (no compiler, no Maven) on a tiny Alpine Linux base.
-FROM eclipse-temurin:21.0.13.1_2-jre-alpine
+FROM eclipse-temurin:24.0.2_12-jre-alpine
 # A system user and group without a login or home directory: the application must not run as root.
 RUN addgroup -S app && adduser -S -G app -H app
 WORKDIR /app
