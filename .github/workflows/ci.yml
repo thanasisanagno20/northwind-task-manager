@@ -80,6 +80,14 @@ jobs:
       # The API security suite signs in through the real login page (PKCE) and checks 401/403/404/409, headers and more.
       - name: API security suite
         run: node scripts/api-security-suite.mjs
+      # Browser tests (L5): install the exact Playwright version of e2e/package-lock.json and its Chromium...
+      - name: Install end-to-end test tools
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      # ...and click through the application as the assigner and as the assignees, against the same stack.
+      - name: End-to-end UI tests
+        working-directory: e2e
+        run: npm test
       # If anything failed, keep the container logs in the job output so the cause can be read.
       - name: Show logs on failure
         if: failure()
