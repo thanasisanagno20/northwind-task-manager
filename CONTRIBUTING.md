@@ -4,7 +4,7 @@
 1. Create a branch from `main`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>` or `chore/<topic>`.
 2. Make small, logical commits. Use [Conventional Commits](https://www.conventionalcommits.org/):
    `feat(task): ...`, `fix(security): ...`, `docs: ...`, `test: ...`, `ci: ...`. Describe what changed and why; avoid messages such as "fix" or "update".
-3. Open a pull request. CI must be green (backend, frontend, stack, secrets).
+3. Open a pull request. CI must be green (backend, frontend, stack, docs, secrets).
 4. Merge with a merge commit or a rebase. Do not squash: the small commits are part of the history.
 
 ## Rules
@@ -24,4 +24,9 @@ cd frontend && npm ci && npm run lint && npm test -- --watch=false && npm run bu
 # API security suite (start the stack first)
 docker compose up --build --wait
 node scripts/api-security-suite.mjs
+
+# Browser tests against the same stack
+cd e2e && npm ci && npx playwright install chromium && npm test
 ```
+
+On Windows, `scripts\qa.ps1` runs all of these, the link check and the image scan.
