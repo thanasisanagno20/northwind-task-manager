@@ -109,6 +109,18 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # ---------- docs: every relative link in the Markdown files must work ----------
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # No packages needed: the script uses only Node itself and git.
+      - name: Check Markdown links
+        run: node scripts/check-links.mjs
+
   # ---------- secrets: scan the whole git history for passwords, keys and tokens ----------
   secrets:
     # A fresh Ubuntu virtual machine; it already has Docker.
