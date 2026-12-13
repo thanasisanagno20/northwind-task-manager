@@ -1,0 +1,8 @@
+# Vulnerabilities the image scan is told to accept, each with the reason. Review this list at every release.
+
+# Spring Framework (spring-webmvc 6.2.19): the only fixed version the scanner knows is 7.0.9, which needs
+# Spring Boot 4; the assignment keeps the project on Spring Boot 3.5.
+# CVE-2026-47884 is in XsltView (server-side XSLT pages): this REST API renders no views at all.
+CVE-2026-47884
+# CVE-2026-47890 is in Server-Sent Events combined with view rendering: the API uses neither.
+CVE-2026-47890

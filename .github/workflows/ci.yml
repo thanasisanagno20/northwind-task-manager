@@ -88,6 +88,18 @@ jobs:
       - name: End-to-end UI tests
         working-directory: e2e
         run: npm test
+      # Image scan (L6): look for known HIGH and CRITICAL vulnerabilities that already have a fix in the two images
+      # built above. Accepted exceptions, with their reasons, are listed in .trivyignore.
+      # The scanner is pinned by digest, and it reads exported image files, so it gets no access to Docker itself.
+      - name: Scan the application images
+        run: |
+          for service in backend frontend; do
+            docker save "northwind-task-manager-$service" -o "$RUNNER_TEMP/$service.tar"
+            docker run --rm -v "$RUNNER_TEMP:/img:ro" -v "$PWD/.trivyignore:/ignore/.trivyignore:ro" \
+              aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+              image --input "/img/$service.tar" --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed --ignorefile /ignore/.trivyignore --exit-code 1
+          done
       # If anything failed, keep the container logs in the job output so the cause can be read.
       - name: Show logs on failure
         if: failure()
