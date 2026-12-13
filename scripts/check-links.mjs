@@ -11,8 +11,8 @@ import { execFileSync } from 'node:child_process';
 
 // Every Markdown file that git knows about, including new ones that are not committed yet (ignored files are left out).
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.md'], { encoding: 'utf8' })
-  .split('\n')
-  .filter(Boolean);
+  .split('\n') // one file name per line
+  .filter(Boolean); // drop the empty last line
 
 // Removes code blocks and inline code: example links inside them are not real links.
 const withoutCode = (text) => text.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '``');
@@ -23,13 +23,13 @@ function anchorsOf(file) {
   const seen = new Map();
   // Code blocks are removed first so that "# comment" lines in them do not count as headings.
   const text = readFileSync(file, 'utf8').replace(/^```[\s\S]*?^```/gm, '');
-  return new Set(
-    [...text.matchAll(/^#{1,6}\s+(.*)$/gm)].map((match) => {
+  return new Set( // the set of all anchors of the file
+    [...text.matchAll(/^#{1,6}\s+(.*)$/gm)].map((match) => { // every heading line
       // GitHub's rule: lower case, drop punctuation, spaces become hyphens.
       const slug = match[1].trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
-      const count = seen.get(slug) ?? 0;
-      seen.set(slug, count + 1);
-      return count ? `${slug}-${count}` : slug;
+      const count = seen.get(slug) ?? 0; // how often this heading appeared before
+      seen.set(slug, count + 1); // remember one more
+      return count ? `${slug}-${count}` : slug; // repeated headings get a number
     }),
   );
 }
@@ -37,7 +37,7 @@ function anchorsOf(file) {
 // Everything that is wrong, collected so that one run shows all of it.
 const problems = [];
 
-for (const file of files) {
+for (const file of files) { // check every Markdown file
   // Links and images look like [text](target) or [text](target "title").
   for (const [, target] of withoutCode(readFileSync(file, 'utf8')).matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)) {
     // Skip web addresses, e-mail addresses and editor links.
@@ -46,15 +46,15 @@ for (const file of files) {
     const [linkPath, anchor] = target.split('#');
     // A link with only "#section" points into the same file.
     const full = linkPath ? path.join(path.dirname(file), decodeURIComponent(linkPath)) : file;
-    if (!existsSync(full)) {
-      problems.push(`${file}: missing file ${target}`);
+    if (!existsSync(full)) { // the linked file does not exist
+      problems.push(`${file}: missing file ${target}`); // remember the broken link
       // Line anchors in code files (#L10) are not headings, so only Markdown targets are checked.
     } else if (anchor && full.endsWith('.md') && statSync(full).isFile() && !anchorsOf(full).has(decodeURIComponent(anchor))) {
-      problems.push(`${file}: missing section ${target}`);
+      problems.push(`${file}: missing section ${target}`); // remember the wrong anchor
     }
   }
 }
 
 // Report and set the exit code, which makes CI fail when something is broken.
 console.log(problems.length ? problems.join('\n') : `All relative links in ${files.length} Markdown files are fine.`);
-process.exitCode = problems.length ? 1 : 0;
+process.exitCode = problems.length ? 1 : 0; // 1 = failure
