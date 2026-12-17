@@ -1,6 +1,6 @@
 # Northwind Task Manager — whole stack: `docker compose up --build`, then open http://localhost:4200.
-# No secret is stored in this repository: the `secrets-init` service generates random ones on the first
-# start (see docker/secrets/init-secrets.sh) and prints the demo logins to its log.
+# Database, admin and client secrets are generated randomly on the first start by the `secrets-init` service
+# (see docker/secrets/init-secrets.sh). Only the demo users have fixed passwords, listed in the README.
 # Project name: prefix of the container, network and volume names.
 name: northwind-task-manager
 

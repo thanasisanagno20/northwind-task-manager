@@ -24,18 +24,18 @@ When all four services are healthy, open <http://localhost:4200>.
 
 ### Demo logins
 
-No password is stored in this repository. The first start generates random ones and prints them once. To see them at any time:
+These are the test users. Their passwords are fixed **for this local demo only**.
 
-```bash
-docker compose logs secrets-init
-```
+| User | Password | Role | What the user can do |
+|---|---|---|---|
+| `alice` | `alice-demo` | assigner | sees all tasks; creates, edits, reassigns and deletes tasks; changes any status |
+| `bob` | `bob-demo` | assignee | sees only their own tasks; moves them along the allowed status flow; comments on them |
+| `carol` | `carol-demo` | assignee | the same as `bob` |
+| `dave` | `dave-demo` | assignee | the same as `bob` |
 
-| User | Role | What the user can do |
-|---|---|---|
-| `alice` | assigner | sees all tasks; creates, edits, reassigns and deletes tasks; changes any status |
-| `bob`, `carol`, `dave` | assignee | see only their own tasks; move them along the allowed status flow; comment on them |
-
-The Keycloak admin console is at <http://localhost:8080> (user `admin`, password also in the `secrets-init` log).
+All other secrets (databases, Keycloak administrator, client secret) are generated randomly on the first start.
+The Keycloak admin console is at <http://localhost:8080> (user `admin`, password printed by `docker compose logs secrets-init`).
+If you started an older version before, run `docker compose down -v` first so that the passwords above apply.
 The interactive API documentation (Swagger UI, with a real sign-in) is at <http://localhost:8081/swagger-ui.html>.
 
 ### Start over
@@ -117,7 +117,7 @@ The brief leaves some points open. The decisions are written down with their rea
 * An assigner may set any status; an assignee follows only the listed flow and cannot reopen a finished task.
 * The assignee list comes from Keycloak (users with the realm role `assignee`), read by a service account that may only view users. An assigner cannot assign a task to themselves.
 * Requests for a task the caller may not see answer `404`, not `403`, so ids cannot be enumerated.
-* No secret is committed. Passwords are random per installation and appear in the `secrets-init` log (ADR-019).
+* Only the demo users' passwords are committed, on purpose; every other secret is random per installation (ADR-019).
 * Keycloak runs in development mode and traffic is plain HTTP, because the demo must start with zero manual steps. This is a conscious demo choice; see "Production notes".
 * The password grant is switched off for every client; even the tests sign in through the real PKCE login.
 
@@ -146,4 +146,4 @@ This repository is a demo, not a production deployment. Before real use:
 | Port already in use | Another program uses `4200`, `8080` or `8081`. Stop it; the Keycloak redirect URIs fix these ports. |
 | The backend fails with a Flyway checksum error | The database was created by older migrations. Run `docker compose down -v`. |
 | Login page works but the app shows an error after login | Open <http://localhost:4200> (not `127.0.0.1`): the token issuer is `http://localhost:8080/realms/northwind`. |
-| Forgot a password | `docker compose logs secrets-init`, or `docker compose down -v` to generate new ones. |
+| A demo password is rejected | The volume comes from an older version: run `docker compose down -v`, then start again. |
