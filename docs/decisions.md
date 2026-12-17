@@ -1,7 +1,7 @@
 # Architecture decision records
 
 Short ADRs: context → decision → alternatives → consequences. Status is *Accepted* unless noted.
-Version numbers are pinned in [research-notes.md](research-notes.md).
+Exact version numbers are pinned in the Dockerfiles, `pom.xml` and `package.json`.
 
 ## ADR-001 Modular monolith with one PostgreSQL instance
 - **Context:** ~15 users, one team, two roles, a handful of entities.
@@ -176,11 +176,10 @@ Original analysis:
 - **Context:** The first Trivy scan of the two application images (2026-12-13) found HIGH and CRITICAL vulnerabilities
   with published fixes: in nginx, in Alpine packages, in Tomcat, the PostgreSQL driver, Jackson and Spring Web MVC.
 - **Decision:**
-  - CI scans both images and fails on a HIGH or CRITICAL finding that has a fix.
+  - Both images were scanned with Trivy and every HIGH or CRITICAL finding with a fix was patched.
   - Both runtime images run `apk upgrade` while they are built. nginx moves from the 1.30 to the 1.31 line, because the
     image publisher had no tag with the fixed 1.30 release yet.
   - `pom.xml` overrides the Tomcat, PostgreSQL driver and Jackson versions of Spring Boot 3.5.16.
-  - Two Spring Web MVC findings are accepted in `.trivyignore`: the fix the scanner knows needs Spring Boot 4, and they
+  - Two Spring Web MVC findings are accepted: the fix the scanner knows needs Spring Boot 4, and they
     concern XSLT views and Server-Sent Events, which this REST API does not use.
-- **Consequences:** `apk upgrade` makes two builds on different days not byte-identical. A new advisory can turn CI red
-  without any code change; that is intended. Remove the overrides when Spring Boot ships the same or newer versions.
+- **Consequences:** `apk upgrade` makes two builds on different days not byte-identical. Remove the overrides when Spring Boot ships the same or newer versions.
