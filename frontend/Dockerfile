@@ -18,7 +18,13 @@ RUN npm run build
 
 # ---- Stage 2: serve with nginx ----
 # nginx that runs as a normal user (uid 101) instead of root.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
+# Installing packages needs root for a moment.
+USER root
+# Take the security fixes of the Alpine packages (including nginx itself) that are newer than the base image.
+RUN apk upgrade --no-cache
+# Back to the image's unprivileged nginx user (id 101): the server never runs as root.
+USER 101
 # Our nginx configuration: security headers, SPA fallback, /api proxy, rate limit.
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 # Only the built files are copied from the first stage; Node and the source code stay behind.

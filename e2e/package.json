@@ -1,0 +1,12 @@
+{
+  "name": "northwind-e2e",
+  "private": true,
+  "description": "End-to-end UI tests (test layer L5) against the running docker compose stack",
+  "scripts": {
+    "test": "playwright test",
+    "manual-screenshots": "playwright test --config=screenshots.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

@@ -8,7 +8,8 @@ backend/   Spring Boot API (package com.northwind.taskmanager, one package per f
 frontend/  Angular app (src/app/core = API + auth, features/tasks = the task page, shared = header, badges, pipes)
 keycloak/  realm definition imported at start (users and passwords are placeholders filled at runtime)
 docker/    secrets-init, Keycloak wrapper and PostgreSQL init scripts
-scripts/   API security suite (node:test against the running stack)
+e2e/       browser tests (Playwright) and the manual screenshot generator
+scripts/   API security suite, Markdown link check, qa.ps1
 docs/      architecture, ADRs, API contract, traceability, operations
 ```
 
@@ -38,7 +39,11 @@ docs/      architecture, ADRs, API contract, traceability, operations
 
 ## Running pieces without Docker for the app
 Start only the infrastructure with the dev override, then run the backend (`./mvnw spring-boot:run`) and the frontend (`npm start`).
-The README section "Developing without Docker for the app" lists the environment variables.
+The settings the backend needs are the `environment` block of the `backend` service in `docker-compose.yml`.
+
+## Browser tests and manual screenshots
+With the stack running, in `e2e/`: `npm test`, or `npm run manual-screenshots` to redraw `docs/images/manual/`
+(start from a fresh stack for tidy pictures). `E2E_CHANNEL=msedge` uses the installed Edge instead of Chromium.
 
 ## Conventions
 Conventional Commits, merge commits (no squash), a comment on every new line, tests with every behaviour change. See `CONTRIBUTING.md`.

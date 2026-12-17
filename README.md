@@ -49,6 +49,8 @@ change after the database was created (Flyway refuses to start on a changed migr
 
 ## What the application does
 
+How to use it, with pictures: [docs/user-manual.md](docs/user-manual.md).
+
 * **Tasks** have a title, description, priority (low, medium, high), due date, status and one assignee. A task is
   *overdue* when its due date is before today (business time zone, Europe/Athens) and it is not done.
 * **Status flow** for assignees: `TODO → IN_PROGRESS → DONE`, with `IN_PROGRESS ⇄ BLOCKED`. An assigner may set any status.
@@ -89,7 +91,8 @@ frontend/   Angular application and the nginx configuration
 keycloak/   Realm definition imported at first start (northwind-realm.json)
 docker/     Helper scripts: secret generation, Keycloak entrypoint, database creation
 docs/       Architecture, decisions, API contract, requirements traceability, delivery plan
-scripts/    Quality scripts (API security suite)
+e2e/        Browser tests (Playwright) and the generator of the manual screenshots
+scripts/    API security suite, Markdown link check, qa.ps1 (all checks)
 ```
 
 ## Running the tests
@@ -103,10 +106,17 @@ cd frontend && npm ci && npm run lint && npm test -- --watch=false && npm run bu
 
 # API security suite against the running stack (docker compose up --build --wait first)
 node scripts/api-security-suite.mjs
+
+# Browser tests against the running stack (they delete the tasks they create)
+cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
-The backend has 260 tests, the frontend 138. The integration tests include a table of roles × endpoints × ownership,
+The backend has 260 tests, the frontend 138, the browser suite 15. The integration tests include a table of roles × endpoints × ownership,
 tokens signed with real keys (wrong signature, issuer, audience, expired), and a rollback test for the status history.
+
+CI runs all of this, scans both application images for known vulnerabilities (Trivy; accepted exceptions with reasons
+in [.trivyignore](.trivyignore)), checks the Markdown links and scans the history for secrets. On Windows,
+`scripts\qa.ps1` runs the same checks in one go (`-FreshStack` uses a separate, empty stack; stop the normal one first).
 
 ## Developing without Docker for the app
 
@@ -143,7 +153,7 @@ This repository is a demo, not a production deployment. Before real use:
 * Pagination and free-text search for the task list (out of scope for this release).
 * Notifications (e-mail or in-app) for assignments and status changes.
 * Recording reassignment in the history; editing and deleting comments.
-* Browser end-to-end tests (Playwright) and dependency and image scanning in CI.
+* Move to Spring Boot 4, which also brings the fix for the two accepted entries in `.trivyignore`.
 * Optional HTTPS overlay for the compose stack.
 
 ## Troubleshooting

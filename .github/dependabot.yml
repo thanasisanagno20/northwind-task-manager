@@ -23,6 +23,17 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  # The end-to-end test tools (Playwright).
+  - package-ecosystem: npm
+    # The folder that contains the tests' package.json.
+    directory: /e2e
+    # Look for updates once a week.
+    schedule:
+      interval: weekly
+    # Do not propose major versions: they can change the test API.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   # Base images in the Dockerfiles (maven, temurin, node, nginx).
   - package-ecosystem: docker
     # The backend Dockerfile.
