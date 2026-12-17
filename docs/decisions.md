@@ -172,6 +172,9 @@ Original analysis:
   `docker compose down -v` they are regenerated. Because values are random, automated tests that log in read them from
   the volume instead of using constants.
 
+**Update 2026-12-17:** the assignment asks the README to list the test users and their passwords, so the four demo
+users now have fixed passwords (`<name>-demo`), for local evaluation only. All other secrets remain random.
+
 ## ADR-020 Image vulnerability scan and security patches — *Accepted*
 - **Context:** The first Trivy scan of the two application images (2026-12-13) found HIGH and CRITICAL vulnerabilities
   with published fixes: in nginx, in Alpine packages, in Tomcat, the PostgreSQL driver, Jackson and Spring Web MVC.

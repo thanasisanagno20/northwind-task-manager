@@ -1,7 +1,8 @@
 #!/bin/sh
 # Generates every secret of the stack once, on the first start, into the shared `secrets` volume.
-# Nothing secret is committed to the repository: values are random per installation, existing
-# files are never overwritten (so restarts keep working), and `docker compose down -v` resets them.
+# Infrastructure secrets are random per installation and are not committed to the repository. Only the four
+# demo users have fixed, public passwords (also listed in the README), so that they can be tried at once.
+# Existing files are never overwritten (so restarts keep working), and `docker compose down -v` resets them.
 
 # -e: stop at the first command that fails. -u: treat an unset variable as an error (catches typos).
 set -eu
@@ -45,9 +46,15 @@ make_secret app_db_password
 make_secret keycloak_admin_password
 # The backend's client secret for the Keycloak Admin API (client credentials).
 make_secret backend_client_secret
-# Demo user passwords, shorter (16 characters) because people have to type them.
+# Demo user passwords are fixed and documented in the README: for this local demo only, never for real use.
 for user in alice bob carol dave; do
-  make_secret "demo_${user}_password" 16
+  # Write the file only when it is missing, so it always matches what Keycloak imported.
+  if [ ! -s "$dir/demo_${user}_password" ]; then
+    # The value is the user name followed by "-demo", for example alice-demo (printf adds no newline).
+    printf '%s-demo' "$user" > "$dir/demo_${user}_password"
+    # Readable by the Keycloak container, like the other secret files.
+    chmod 444 "$dir/demo_${user}_password"
+  fi
 done
 
 # Spring Boot reads this directory as a configuration tree (spring.config.import=configtree:...):
@@ -68,9 +75,9 @@ App          http://localhost:4200
   carol (assignee)   $(cat "$dir/demo_carol_password")
   dave  (assignee)   $(cat "$dir/demo_dave_password")
 Keycloak     http://localhost:8080   admin / $(cat "$dir/keycloak_admin_password")
-These values are random per installation. To see them again:
+The demo users' passwords are fixed (see README); the admin password is random. To see them again:
   docker compose logs secrets-init
-To generate new ones (this also deletes all data):  docker compose down -v
+To start over (this deletes all data):             docker compose down -v
 ==================================================================================================
 
 MSG
