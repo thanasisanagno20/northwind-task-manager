@@ -178,7 +178,7 @@ class AuthorizationMatrixIntegrationTest extends AbstractIntegrationTest {
     }
 
     /**
-     * Fixed check order (architecture.md §6): 401 token, 403 role, 400 body/params, 404 object, 409 state/version.
+     * Fixed check order (README, Architecture): 401 token, 403 role, 400 body/params, 404 object, 409 state/version.
      */
     // A group of related tests inside this class.
     @Nested

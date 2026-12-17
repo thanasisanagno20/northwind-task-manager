@@ -16,7 +16,6 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
-e2e/.auth/
 
 # IDEs and OS files
 .idea/

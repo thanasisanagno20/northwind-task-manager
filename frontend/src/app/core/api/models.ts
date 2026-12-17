@@ -1,5 +1,5 @@
 /**
- * Types mirroring `docs/api-contract.md` (v1). Ids of tasks, comments and history entries are
+ * Types mirroring the REST API (v1). Ids of tasks, comments and history entries are
  * numbers; user ids are Keycloak `sub` UUID strings; dates are `YYYY-MM-DD` strings (kept as
  * strings so no time-zone conversion can shift them); timestamps are ISO-8601 UTC instants.
  */
