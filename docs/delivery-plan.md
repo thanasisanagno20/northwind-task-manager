@@ -77,7 +77,7 @@ Requirement IDs refer to [requirements-traceability.md](requirements-traceabilit
 - [x] `CONTRIBUTING.md`, `CHANGELOG.md`
 - [x] Markdown link check in CI
 - [x] `scripts/qa.ps1`
-- [ ] Re-run P9.1, tag `v1.1.0`
+- [x] Re-run P9.1, tag `v1.1.0` — the CI stack job passed on `main` from a fresh checkout; tagged and released 2026-12-17
 
 > Status 2026-12-10: Phases 0–6 are done. Code-review fixes (secrets, safe defaults, assignee paging, version on PATCH status,
 > nginx hardening) are on branch `fix/secrets-and-safe-defaults`, not pushed yet. Next: Phase 7.
